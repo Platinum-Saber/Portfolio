@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PointsMeta } from '@/lib/semantic/types';
 import { BEATS, type BeatId } from '@/lib/semantic/beats';
 import { heatCss } from '@/lib/semantic/heat';
+import { loadSplat, type Progress, type SplatData } from '@/lib/semantic/splat';
 
 const SplatCanvas = dynamic(() => import('./SplatCanvas').then((m) => m.SplatCanvas), { ssr: false });
 
@@ -50,6 +51,32 @@ function load(): Promise<PointData> {
   return cache;
 }
 
+/**
+ * Whether to offer the splat view: a real GPU with memory to spare. Phones,
+ * reduced motion, software renderers and low-memory devices keep the points.
+ * `?splat` in the URL forces it on (for testing).
+ */
+function splatCapable(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (new URLSearchParams(window.location.search).has('splat')) return true;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (mem !== undefined && mem < 4) return false;
+  try {
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2');
+    if (!g) return false;
+    const ext = g.getExtension('WEBGL_debug_renderer_info');
+    const name = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    g.getExtension('WEBGL_lose_context')?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
+const forced = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('splat');
+const mb = (n: number) => (n / 1e6).toFixed(1);
+
 type Props = {
   visible: boolean;
   beat: BeatId | null;
@@ -67,6 +94,31 @@ type Props = {
  */
 export function SplatStage({ visible, beat, onBeat, reduced, tapToLoad, noGl }: Props) {
   const [armed, setArmed] = useState(!tapToLoad);
+  const [capable] = useState(splatCapable);
+  const offerSplat = capable && ((!tapToLoad && !reduced) || forced());
+  const [mode, setMode] = useState<'points' | 'splat'>('points');
+  const [splat, setSplat] = useState<SplatData | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [splatReady, setSplatReady] = useState(false);
+  const [splatError, setSplatError] = useState<string | null>(null);
+
+  const turnSplatOn = () => {
+    setMode('splat');
+    setSplatError(null);
+    if (splat) return;
+    loadSplat(setProgress)
+      .then(setSplat)
+      .catch((e: Error) => {
+        setSplatError(e.message);
+        setMode('points');
+      });
+  };
+  const splatFailed = (m: string) => {
+    setSplatError(m);
+    setSplat(null);
+    setSplatReady(false);
+    setMode('points');
+  };
   const [data, setData] = useState<PointData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,7 +142,16 @@ export function SplatStage({ visible, beat, onBeat, reduced, tapToLoad, noGl }: 
     <div className="ova-splat" data-visible={visible ? '' : undefined} data-loaded={showCanvas ? '' : undefined}>
       <div className="ova-splat-view">
         {showCanvas ? (
-          <SplatCanvas data={data} query={Math.max(0, qi)} active={visible} reduced={reduced} />
+          <SplatCanvas
+            data={data}
+            query={Math.max(0, qi)}
+            active={visible}
+            reduced={reduced}
+            mode={mode === 'splat' && splatReady ? 'splat' : 'points'}
+            splat={splat}
+            onSplatReady={() => setSplatReady(true)}
+            onSplatError={splatFailed}
+          />
         ) : (
           <div className="ova-splat-card">
             {beatInfo.figure && (
@@ -120,6 +181,40 @@ export function SplatStage({ visible, beat, onBeat, reduced, tapToLoad, noGl }: 
           </div>
         )}
       </div>
+
+      {showCanvas && offerSplat && (
+        <div className="ova-splat-mode" role="group" aria-label="View">
+          <button type="button" aria-pressed={mode === 'points'} onClick={() => setMode('points')}>
+            Points
+          </button>
+          <button type="button" aria-pressed={mode === 'splat'} onClick={turnSplatOn}>
+            Splat{!splat && <span className="ova-faint"> · 20 MB</span>}
+          </button>
+        </div>
+      )}
+
+      {showCanvas && mode === 'splat' && !splatReady && (
+        <div className="ova-splat-progress" role="status" aria-live="polite">
+          {splat ? (
+            <p className="ova-mono">Preparing 532,361 Gaussians…</p>
+          ) : (
+            <>
+              <p className="ova-mono">
+                Loading the splat · {mb(progress?.loaded ?? 0)} / {progress?.total ? mb(progress.total) : '…'} MB
+              </p>
+              <progress max={progress?.total || 1} value={progress?.loaded ?? 0} />
+            </>
+          )}
+        </div>
+      )}
+      {showCanvas && splatError && mode === 'points' && (
+        <p className="ova-splat-progress ova-splat-progress-err" role="alert">
+          The splat didn’t load ({splatError}).{' '}
+          <button type="button" className="ova-btn" onClick={turnSplatOn}>
+            Try again
+          </button>
+        </p>
+      )}
 
       <div className="ova-splat-chips" role="group" aria-label="Query">
         {BEATS.map((b) => (
@@ -176,7 +271,10 @@ export function SplatStage({ visible, beat, onBeat, reduced, tapToLoad, noGl }: 
         </div>
         {data && (
           <p className="ova-faint ova-splat-src">
-            {data.meta.n_points.toLocaleString('en')} of {data.meta.n_gaussians.toLocaleString('en')} Gaussians · {data.meta.scene}
+            {mode === 'splat' && splatReady
+              ? `all ${data.meta.n_gaussians.toLocaleString('en')} Gaussians`
+              : `${data.meta.n_points.toLocaleString('en')} of ${data.meta.n_gaussians.toLocaleString('en')} Gaussians`}{' '}
+            · {data.meta.scene}
           </p>
         )}
       </div>

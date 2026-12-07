@@ -11,14 +11,33 @@ export type Rect = { x: number; y: number; w: number; h: number };
  * one block zoomed into its middle. A plain CSS transform (composited, no
  * layout), eased by the `.ova-world` transition.
  */
-export function cameraFor(free: Rect, focus: DiagramBlock | null): { k: number; tx: number; ty: number } {
+/**
+ * `corner` pins the focused block to the free area's top-left (with room for
+ * the arcs above it) so the blocks it feeds fill the space to its right and
+ * below; the camera is then clamped so no empty ground shows past the
+ * diagram's edges, and a diagram shorter than the area sits at its top. Without it the block is centred (the mobile band).
+ */
+export function cameraFor(
+  free: Rect,
+  focus: DiagramBlock | null,
+  corner = false,
+): { k: number; tx: number; ty: number } {
   if (free.w <= 0 || free.h <= 0) return { k: 1, tx: 0, ty: 0 };
   if (!focus) {
     const k = Math.min(free.w / WORLD_W, free.h / WORLD_H) * 0.96;
     return { k, tx: free.x + (free.w - WORLD_W * k) / 2, ty: free.y + (free.h - WORLD_H * k) / 2 };
   }
   const b = blockBox(focus);
-  const k = Math.max(0.7, Math.min(1.75, (free.w * 0.4) / BW, (free.h * 0.42) / BH));
+  const k = Math.max(0.7, Math.min(corner ? 2 : 1.75, (free.w * 0.4) / BW, (free.h * 0.42) / BH));
+  if (corner) {
+    const clamp = (v: number, start: number, size: number, world: number) =>
+      world * k <= size ? start : Math.min(start, Math.max(start + size - world * k, v));
+    return {
+      k,
+      tx: clamp(free.x - (b.x - 20) * k, free.x, free.w, WORLD_W),
+      ty: clamp(free.y - (b.y - 44) * k, free.y, free.h, WORLD_H),
+    };
+  }
   const cx = b.x + BW / 2;
   const cy = b.y + BH / 2;
   return { k, tx: free.x + free.w / 2 - cx * k, ty: free.y + free.h / 2 - cy * k };

@@ -14,6 +14,8 @@ import {
 } from 'three';
 import type { Candidate, PointQuery, Vec3 } from '@/lib/semantic/types';
 import { heatGlsl } from '@/lib/semantic/heat';
+import type { SplatData } from '@/lib/semantic/splat';
+import { GaussianSplat } from './GaussianSplat';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
 import type { PointData } from './SplatStage';
 
@@ -210,6 +212,7 @@ function Boxes({ q }: { q: PointQuery }) {
               transparent
               opacity={isGoal || lead ? 1 : 0.7}
               depthTest={false}
+              renderOrder={ON_TOP}
             />
             <Html position={[c.box_max[0], c.box_max[1], c.box_max[2]]} zIndexRange={[20, 0]} className="ova-box-tag" style={{ pointerEvents: 'none' }}>
               <span data-goal={isGoal ? '' : undefined}>
@@ -225,6 +228,10 @@ function Boxes({ q }: { q: PointQuery }) {
   );
 }
 
+/** Boxes and the approach line draw after the splat (a transparent pass of
+ * its own), so the Gaussians never hide them. */
+const ON_TOP = 1000;
+
 function Approach({ c }: { c: Candidate }) {
   return (
     <group>
@@ -232,13 +239,42 @@ function Approach({ c }: { c: Candidate }) {
         <sphereGeometry args={[0.06, 16, 12]} />
         <meshBasicMaterial color={GOAL} toneMapped={false} />
       </mesh>
-      <Line points={[c.approach, c.centroid]} color={GOAL} lineWidth={1} dashed dashSize={0.05} gapSize={0.05} transparent opacity={0.8} />
+      <Line points={[c.approach, c.centroid]} color={GOAL} lineWidth={1} dashed dashSize={0.05} gapSize={0.05} transparent opacity={0.8} renderOrder={ON_TOP} />
     </group>
   );
 }
 
 /** Eases the orbit camera to frame the current query's lead candidate, from the side its approach point is on. */
-function Framer({ q, reduced, home }: { q: PointQuery | null; reduced: boolean; home: { pos: Vector3; target: Vector3 } }) {
+/**
+ * The splat is sharp from where the photos were taken and smeared from
+ * outside the room, so in splat mode the camera moves to the capture position
+ * nearest the points view's framing (at least 2.5 m from the target).
+ */
+function nearestCapture(ideal: Vector3, target: Vector3, capture: Vector3[]): Vector3 {
+  let best: Vector3 | null = null;
+  let bestD = Infinity;
+  for (const c of capture) {
+    if (c.distanceTo(target) < 2.5) continue; // far enough to look across, not up
+    const d = c.distanceToSquared(ideal);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return (best ?? ideal).clone();
+}
+
+function Framer({
+  q,
+  reduced,
+  home,
+  capture,
+}: {
+  q: PointQuery | null;
+  reduced: boolean;
+  home: { pos: Vector3; target: Vector3 };
+  capture: Vector3[] | null;
+}) {
   const controls = useThree((s) => s.controls) as unknown as Orbit | null;
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const goal = useRef({ pos: home.pos.clone(), target: home.target.clone(), easing: true });
@@ -246,7 +282,8 @@ function Framer({ q, reduced, home }: { q: PointQuery | null; reduced: boolean; 
   useEffect(() => {
     const c = q?.candidates.find((k) => k.rank === 1);
     if (!c) {
-      goal.current = { pos: home.pos.clone(), target: home.target.clone(), easing: true };
+      const pos = capture ? nearestCapture(home.pos, home.target, capture) : home.pos.clone();
+      goal.current = { pos, target: home.target.clone(), easing: true };
     } else {
       const target = new Vector3(...c.centroid);
       const dir = new Vector3(...c.approach).sub(target).setY(0);
@@ -255,7 +292,8 @@ function Framer({ q, reduced, home }: { q: PointQuery | null; reduced: boolean; 
       // Far enough back to see the whole box (the LERF ceiling-fan box spans the ceiling).
       const diag = new Vector3(...c.box_max).sub(new Vector3(...c.box_min)).length();
       const dist = Math.min(9, Math.max(2.6, diag * 1.35));
-      const pos = target.clone().addScaledVector(dir, dist).add(new Vector3(0, 0.38 * dist, 0));
+      const ideal = target.clone().addScaledVector(dir, dist).add(new Vector3(0, 0.38 * dist, 0));
+      const pos = capture ? nearestCapture(ideal, target, capture) : ideal;
       goal.current = { pos, target, easing: true };
     }
     if (reduced && controls) {
@@ -264,7 +302,7 @@ function Framer({ q, reduced, home }: { q: PointQuery | null; reduced: boolean; 
       controls.update();
       goal.current.easing = false;
     }
-  }, [q, reduced, controls, camera, home]);
+  }, [q, reduced, controls, camera, home, capture]);
 
   // A drag takes over from the easing.
   useEffect(() => {
@@ -293,13 +331,27 @@ function Framer({ q, reduced, home }: { q: PointQuery | null; reduced: boolean; 
  * boxes, orbit controls. The frame loop runs only while the stage is shown;
  * the device pixel ratio is capped at 2.
  */
-export function SplatCanvas({ data, query, active, reduced }: { data: PointData; query: number; active: boolean; reduced: boolean }) {
+type SplatProps = {
+  data: PointData;
+  query: number;
+  active: boolean;
+  reduced: boolean;
+  /** 'splat' shows the real Gaussians in place of the points. */
+  mode?: 'points' | 'splat';
+  splat?: SplatData | null;
+  onSplatReady?: () => void;
+  onSplatError?: (message: string) => void;
+};
+
+export function SplatCanvas({ data, query, active, reduced, mode = 'points', splat, onSplatReady, onSplatError }: SplatProps) {
+  const splatOn = mode === 'splat';
   const q = data.meta.queries[query] ?? null;
   const home = useMemo(() => {
     const cp = data.meta.camera_positions;
     const t = cp.reduce((a, p) => a.add(new Vector3(...p)), new Vector3()).divideScalar(cp.length);
     return { target: t, pos: t.clone().add(new Vector3(2.6, 2.2, 3.6)) };
   }, [data]);
+  const capture = useMemo(() => data.meta.camera_positions.map((p) => new Vector3(...p)), [data]);
 
   return (
     <Canvas
@@ -309,13 +361,24 @@ export function SplatCanvas({ data, query, active, reduced }: { data: PointData;
       frameloop={active ? 'always' : 'never'}
       camera={{ position: home.pos.toArray(), fov: 55, near: 0.05, far: 200 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
-      aria-label={q ? `3D point cloud of the backroom, coloured by relevancy to “${q.text}”` : '3D point cloud of the backroom'}
+      aria-label={`${splatOn ? 'Gaussian splat' : '3D point cloud'} of the backroom${q ? `, coloured by relevancy to “${q.text}”` : ''}`}
     >
       <color attach="background" args={['#06080c']} />
-      <Cloud data={data} query={query} reduced={reduced} />
+      <group visible={!splatOn}>
+        <Cloud data={data} query={query} reduced={reduced} />
+      </group>
+      {splat && (
+        <GaussianSplat
+          data={splat}
+          query={query}
+          visible={splatOn}
+          onReady={() => onSplatReady?.()}
+          onError={(m) => onSplatError?.(m)}
+        />
+      )}
       {q && <Boxes q={q} />}
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.6} maxDistance={14} target={home.target.toArray()} />
-      <Framer q={q} reduced={reduced} home={home} />
+      <Framer q={q} reduced={reduced} home={home} capture={splatOn ? capture : null} />
     </Canvas>
   );
 }

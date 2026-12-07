@@ -1,6 +1,7 @@
 import type { Block, ChartRef } from '@/lib/semantic/types';
 import { chartKey, content, imgSize, imgUrl, paperById } from '@/lib/semantic/data';
 import { renderTex } from '@/lib/semantic/katex';
+import { isSplatStep } from '@/lib/semantic/beats';
 import { ChartFor } from './charts';
 
 /** Short headings for the charts (the bundle's `kind` describes them for the builder). */
@@ -46,7 +47,7 @@ export function Equations({ eqs }: { eqs: { tex: string; explain: string }[] }) 
 export function BlockArticle({ block: b, index, total }: { block: Block; index: number; total: number }) {
   const lane = content.intro.lanes[b.lane];
   return (
-    <article id={`block-${b.id}`} className="ova-step" data-step={index} data-block={b.id} aria-labelledby={`h-${b.id}`}>
+    <article id={`block-${b.id}`} className="ova-step" data-step={index} data-block={b.id} data-splat={isSplatStep(b.id) ? '' : undefined} aria-labelledby={`h-${b.id}`}>
       <div className="ova-panel">
         <p className="ova-kicker">
           <span data-lane={b.lane}>{lane}</span>

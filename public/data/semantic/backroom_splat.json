@@ -1,0 +1,85 @@
+{
+ "scene": "backroom (Stanford MSL lab capture, SOUS-VIDE)",
+ "run": "2026-09-26_190524",
+ "source": "2026-09-26_190524-step-000029999-1790431381.splat",
+ "n_gaussians": 532361,
+ "splat_file": "backroom.splat",
+ "splat_bytes": 17035552,
+ "splat_sha256": "1d9c89f0e981ecfeb7659459be99c102872b8837ac86b5db9c87a202caaa9777",
+ "splat_layout": [
+  "float32 xyz[3] (metres)",
+  "float32 scale[3] (linear, not log)",
+  "uint8 rgba[4] (a = opacity)",
+  "uint8 rot[4] = round(q*128+128), q = (w, x, y, z) normalised"
+ ],
+ "order": "most visible first (volume x opacity), opacity >= 0.05; record i = semantic table row i = relevancy column i",
+ "frame": "original splat frame, z up (NOT the point cloud's frame)",
+ "to_point_cloud_frame": {
+  "map": "(x, y, z) -> (x, z, -y)",
+  "matrix4_row_major": [
+   [
+    1,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    1
+   ]
+  ],
+  "three_js": "splatMesh.rotation.x = -Math.PI / 2  (equivalently quaternion [-0.7071068, 0, 0, 0.7071068] xyzw)"
+ },
+ "relevancy_file": "backroom_relevancy.bin",
+ "relevancy_layout": "uint8 [Q, N] = round(rel x 255), row q = queries[q]",
+ "queries": [
+  {
+   "text": "red tool chest",
+   "negatives": "struct+",
+   "floor": 0.5
+  },
+  {
+   "text": "hose reel",
+   "negatives": "struct+",
+   "floor": 0.5
+  },
+  {
+   "text": "ceiling fan",
+   "negatives": "lerf",
+   "floor": 0.55
+  },
+  {
+   "text": "ceiling fan",
+   "negatives": "struct+",
+   "floor": 0.5
+  },
+  {
+   "text": "toaster",
+   "negatives": "struct+",
+   "floor": 0.5
+  },
+  {
+   "text": "whiteboard",
+   "negatives": "struct+",
+   "floor": 0.5
+  }
+ ],
+ "cross_check": {
+  "vs_point_cloud_max_relevancy_diff": 0,
+  "vs_point_cloud_max_position_diff_m": 0.0
+ }
+}

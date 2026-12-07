@@ -102,8 +102,13 @@ export function SemanticStory({ blocks, edges, lanes, overview, children }: Prop
     read();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    // Articles change height as fonts and figures settle, which moves them
+    // past the reading line without a scroll event.
+    const ro = new ResizeObserver(schedule);
+    if (steps.current) ro.observe(steps.current);
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
@@ -124,13 +129,30 @@ export function SemanticStory({ blocks, edges, lanes, overview, children }: Prop
   // Deep links (#block-rerank): the article is a real anchor, so the browser
   // jumps there by itself; this repeats the jump after hydration, which can
   // reset the scroll.
+  // The layout above the target keeps settling for a moment (fonts, figures),
+  // so the jump repeats on each change until the reader scrolls themselves.
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id.startsWith('block-')) return;
-    const t = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
-    }, 60);
-    return () => clearTimeout(t);
+    const jump = () => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    const t = window.setTimeout(jump, 60);
+    const ro = new ResizeObserver(jump);
+    if (steps.current) ro.observe(steps.current);
+    const stop = () => {
+      ro.disconnect();
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+    const done = window.setTimeout(stop, 2500);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', stop);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(done);
+      stop();
+    };
   }, []);
 
   // Dim inactive panels only once the story runs (without JS every panel stays lit).
@@ -177,28 +199,33 @@ export function SemanticStory({ blocks, edges, lanes, overview, children }: Prop
     return () => window.removeEventListener('keydown', onKey);
   }, [active, go]);
 
-  const free = useMemo((): { overview: Rect; focus: Rect } => {
+  // Panel widths mirror the CSS: `.ova-step` is min(760px, 46vw) beside the
+  // diagram, `.ova-step[data-splat]` min(480px, 38vw) beside the 3D view.
+  const free = useMemo((): { overview: Rect; focus: Rect; splat: Rect } => {
     const { w, h, desktop } = size;
     if (!desktop) {
       const r = { x: 8, y: 34, w: w - 16, h: h - 42 };
-      return { overview: r, focus: r };
+      return { overview: r, focus: r, splat: { x: 0, y: 0, w, h } };
     }
-    const panel = Math.min(480, w * 0.38) + Math.min(56, Math.max(16, w * 0.04)) + 32;
+    const gutter = Math.min(56, Math.max(16, w * 0.04)) + 32;
+    const wide = Math.min(760, w * 0.46) + gutter;
+    const narrow = Math.min(480, w * 0.38) + gutter;
     return {
       overview: { x: 24, y: 40, w: w - 48, h: h - 40 - Math.min(360, h * 0.44) },
-      focus: { x: 24, y: 64, w: w - panel - 24, h: h - 64 - 72 },
+      focus: { x: 16, y: 16, w: w - wide - 16, h: h - 16 - 72 },
+      splat: { x: 24, y: 64, w: w - narrow - 24, h: h - 64 - 72 },
     };
   }, [size]);
 
   // Reduced motion: the whole diagram stays put; only the highlight moves.
   const camera = reduced
     ? cameraFor(size.desktop ? free.focus : free.overview, null)
-    : cameraFor(activeId ? free.focus : free.overview, activeId ? (blocks[active] ?? null) : null);
+    : cameraFor(activeId ? free.focus : free.overview, activeId ? (blocks[active] ?? null) : null, size.desktop);
 
   const autoBeat = activeId ? beatFor(activeId, late) : null;
   const beat = override && override.step === activeId ? override.beat : autoBeat;
   const showGl = gl === 'ok';
-  const splatRect = size.desktop ? free.focus : { x: 0, y: 0, w: size.w, h: size.h };
+  const splatRect = free.splat;
 
   return (
     <section ref={section} className="ova-story" aria-label="The architecture, block by block">

@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/lab/ascilam',
     '/lab/keeper',
     '/explore',
+    '/open-vocabulary-detection',
   ].map((route) => ({
     url: `${site.url}${route}`,
     lastModified: new Date(),

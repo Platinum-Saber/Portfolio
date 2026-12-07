@@ -1,7 +1,7 @@
 {
  "intro": {
   "title": "Finding things for a drone, by name",
-  "subtitle": "The semantic layer of a language-guided visuomotor drone: a phrase in, a verified 3D goal out — on a frozen Gaussian splat, with no retraining.",
+  "subtitle": "The semantic layer of a language-guided visuomotor drone: a phrase in, a verified 3D goal out, on a frozen Gaussian splat, with no retraining.",
   "context": "Final-year project (team Radiance, CSE, University of Moratuwa), built on Stanford MSL's SOUS-VIDE / FiGS simulator and SV-Net policy.",
   "headline_numbers": [
    {
@@ -426,7 +426,7 @@
    "x": 4,
    "y": 1,
    "title": "Vocabulary contrast",
-   "kicker": "Is it this thing — or something it merely resembles?",
+   "kicker": "Is it this thing, or something it merely resembles?",
    "io": {
     "in": "the candidate's best OWLv2 box",
     "out": "contrast: the phrase's logit minus the best competing name's logit"
@@ -454,7 +454,7 @@
    "images": [
     {
      "src": "img/owl_toaster.jpg",
-     "caption": "“toaster” (not in the room) on the flightroom microwave: OWLv2 alone says 0.21–0.29 — the contrast against “microwave” is what rejects it."
+     "caption": "“toaster” (not in the room) on the flightroom microwave: OWLv2 alone says 0.21–0.29; the contrast against “microwave” is what rejects it."
     },
     {
      "src": "img/owl_basketball.jpg",

@@ -15,6 +15,7 @@ import type {
   ProgressRow,
   Score,
   StripItem,
+  StudyRow,
 } from '@/lib/semantic/types';
 import { charts, chartKey, examples } from '@/lib/semantic/data';
 
@@ -542,6 +543,156 @@ export function MethodsTable({ data }: { data: MethodRow[] }) {
   );
 }
 
+/* -- held-out sets: 100 % stacked bars ----------------------------------- */
+
+const pctOf = (k: number, n: number) => `${Math.round((k / n) * 100)} %`;
+
+export function HeldoutBars({ data }: { data: Charts['heldout'] }) {
+  return (
+    <figure className="ova-chart">
+      <ul className="ova-stack" aria-label="Where each phrase ends, per set">
+        {data.rows.map((r) => {
+          const tuned = r.split.startsWith('dev');
+          const seg = [
+            { k: 'right', v: r.right, label: 'right object' },
+            { k: 'wrong', v: r.wrong, label: 'wrong object' },
+            { k: 'none', v: r.not_found, label: 'not found' },
+          ];
+          return (
+            <li key={r.set} data-tuned={tuned ? '' : undefined}>
+              <p className="ova-stack-head">
+                <span>
+                  {r.set}
+                  <span className="ova-tag" data-tone={tuned ? 'tuned' : 'held'}>
+                    {tuned ? 'tuned on' : 'held out'}
+                  </span>
+                </span>
+                <span className="ova-num">
+                  {pctOf(r.right, r.n)} · {r.right} / {r.n}
+                </span>
+              </p>
+              <p
+                className="ova-stack-bar"
+                role="img"
+                aria-label={`${r.set}: ${r.right} right, ${r.wrong} wrong, ${r.not_found} not found, of ${r.n}`}
+              >
+                {seg.map((g) =>
+                  g.v > 0 ? (
+                    <span key={g.k} data-k={g.k} style={{ '--w': `${(g.v / r.n) * 100}%` } as React.CSSProperties} title={`${g.label}: ${g.v} of ${r.n}`} />
+                  ) : null,
+                )}
+              </p>
+              <p className="ova-stack-sub">
+                {r.split}
+                {r.wrong > 0 && ` · ${r.wrong} wrong`} · {r.not_found} not found
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="ova-legend">
+        <Key tone="hit" label="right object" dot />
+        <Key tone="wrong" label="wrong object" dot />
+        <Key tone="none" label="not found" dot />
+      </div>
+      <p className="ova-chart-note">{data.note}</p>
+    </figure>
+  );
+}
+
+/* -- absent objects accepted: false-accept rates --------------------------- */
+
+export function AbsentRates({ data }: { data: Charts['absent_rates'] }) {
+  const max = Math.max(...data.rows.map((r) => r.accepted / r.n));
+  const top = Math.ceil((max * 100) / 5) * 5 || 5; // axis end, in %, a multiple of 5
+  return (
+    <figure className="ova-chart">
+      <ul className="ova-hbars" aria-label="Absent phrases accepted by mistake, per set">
+        {data.rows.map((r) => (
+          <li key={r.set}>
+            <p className="ova-stack-head">
+              <span>
+                {r.set}
+                <span className="ova-tag" data-tone={r.split === 'dev' ? 'tuned' : 'held'}>
+                  {r.split === 'dev' ? 'development' : 'held out'}
+                </span>
+              </span>
+              <span className="ova-num">
+                {((r.accepted / r.n) * 100).toFixed(1)} % · {r.accepted} / {r.n}
+              </span>
+            </p>
+            <p className="ova-hbar-track" role="img" aria-label={`${r.accepted} of ${r.n} accepted`}>
+              <span style={{ '--w': `${((r.accepted / r.n) * 100 * 100) / top}%` } as React.CSSProperties} />
+            </p>
+            <p className="ova-stack-sub">accepted: {r.examples.join(' · ')}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="ova-hbar-axis ova-num" aria-hidden>
+        <span>0 %</span>
+        <span>{top} %</span>
+      </p>
+      <p className="ova-chart-note">{data.note}</p>
+      <div className="ova-table-scroll thin-scrollbar">
+        <table className="ova-table ova-table-foot">
+          <caption>The threshold trade-off on development (67 present, 139 absent)</caption>
+          <thead>
+            <tr>
+              <th scope="col">threshold</th>
+              <th scope="col">right goals</th>
+              <th scope="col">absents accepted</th>
+              <th scope="col">note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.threshold_tradeoff.map((t, i) => (
+              <tr key={t.threshold} data-on={i === 0 ? '' : undefined}>
+                <th scope="row" className="ova-num">
+                  {t.threshold}
+                </th>
+                <td className="ova-num">{t.dev_right}</td>
+                <td className="ova-num">{t.dev_absents}</td>
+                <td>{t.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+/* -- studies: an honest log ------------------------------------------------ */
+
+const shortDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+export function StudiesLog({ data, note }: { data: StudyRow[]; note: string }) {
+  return (
+    <figure className="ova-chart">
+      <ol className="ova-studies">
+        {data.map((s) => (
+          <li key={s.date + s.idea}>
+            <time dateTime={s.date} className="ova-num">
+              {shortDate(s.date)}
+            </time>
+            <div>
+              <p className="ova-study-idea">
+                {s.idea}{' '}
+                <span className="ova-tag" data-tone={s.adopted ? 'held' : 'no'}>
+                  {s.adopted ? 'adopted' : 'not adopted'}
+                </span>
+              </p>
+              <p className="ova-study-result">{s.result}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="ova-chart-note">{note}</p>
+    </figure>
+  );
+}
+
 /* -- trajectory ----------------------------------------------------------- */
 
 export function Trajectory({ data, note }: { data: ProgressRow[]; note: string }) {
@@ -653,6 +804,12 @@ export function ChartFor({ refPath }: { refPath: string }) {
           <TrajectoryKey data={charts.progress} />
         </>
       );
+    case 'charts#heldout':
+      return <HeldoutBars data={charts.heldout} />;
+    case 'charts#absent_rates':
+      return <AbsentRates data={charts.absent_rates} />;
+    case 'charts#studies':
+      return <StudiesLog data={charts.studies} note={charts.studies_note} />;
     case 'examples#contrast':
       return <ContrastBars data={examples.contrast} />;
     case 'examples#rerank_hosereel':

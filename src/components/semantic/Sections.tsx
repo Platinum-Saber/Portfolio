@@ -62,9 +62,12 @@ export function Testing() {
         <p className="ova-sub">Read the numbers with these in mind</p>
         <ul>
           <li>The 98 queries are in-sample for this round: the held-out test split was folded into development.</li>
-          <li>Leave-one-scene-out is the transfer estimate.</li>
-          <li>One wrong goal is accepted (the flightroom “drone gate”).</li>
+          <li>Leave-one-scene-out was the transfer estimate until the held-out tests.</li>
+          <li>Held-out phrases reach about 80 % right goals against 90 % in-sample: that is the gap to report.</li>
+          <li>Only 10 held-out phrases name objects never used in development.</li>
+          <li>One wrong goal is accepted on development (the flightroom “drone gate”).</li>
           <li>The trajectory chart mixes query sets.</li>
+          <li>pool2 and pool3 have now been seen, so any later tuning needs a new held-out set.</li>
         </ul>
       </aside>
 
@@ -85,6 +88,7 @@ export function Testing() {
           {t.chart && (
             <div className="ova-test-chart">
               <ChartBlock chart={t.chart} />
+              {t.chart2 && <ChartBlock chart={t.chart2} />}
             </div>
           )}
         </article>

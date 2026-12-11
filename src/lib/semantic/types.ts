@@ -41,6 +41,7 @@ export type TestingSection = {
   points?: string[];
   equations?: Equation[];
   chart?: ChartRef;
+  chart2?: ChartRef;
 };
 
 export type Content = {
@@ -109,7 +110,26 @@ export type Charts = {
   ladder: LadderRow[];
   progress: ProgressRow[];
   progress_note: string;
+  heldout: { note: string; rows: HeldoutRow[] };
+  absent_rates: { note: string; rows: AbsentRateRow[]; threshold_tradeoff: TradeoffRow[] };
+  studies: StudyRow[];
+  studies_note: string;
 };
+
+/** A phrase set scored once with the 7 Dec default: right / wrong / not found. */
+export type HeldoutRow = {
+  set: string;
+  split: string;
+  frozen: string | null;
+  n: number;
+  right: number;
+  wrong: number;
+  not_found: number;
+  source: string;
+};
+export type AbsentRateRow = { set: string; split: string; n: number; accepted: number; examples: string[]; source: string };
+export type TradeoffRow = { threshold: number; dev_right: number; dev_absents: number; note: string };
+export type StudyRow = { date: string; idea: string; result: string; adopted: boolean; source: string };
 
 export type VocabLogit = { label: string; logit: number; synonym_ignored: boolean };
 export type ContrastExample = {

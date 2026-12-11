@@ -1972,6 +1972,7 @@ html[data-chibi-ready] .chibi-deep-dive {
   --ova-new: var(--accent);
   --ova-loso: #2f6fbf;
   --ova-faint: color-mix(in srgb, var(--fg-muted) 32%, transparent);
+  --ova-none: color-mix(in srgb, var(--ova-absent) 45%, transparent); /* not found */
   --ova-offline: #2f6fbf;
   --ova-query: var(--accent);
 }
@@ -3178,6 +3179,145 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 .ova-table-scroll {
   overflow-x: auto;
 }
+/* -- held-out sets, absent rates, studies --------------------------------- */
+.ova-stack,
+.ova-hbars,
+.ova-studies {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ova-stack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ova-stack-head .ova-num,
+.ova-studies time,
+.ova-hbar-axis {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ova-stack-bar,
+.ova-hbar-track {
+  display: flex;
+  height: 12px;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg-muted) 10%, transparent);
+}
+.ova-stack-bar span {
+  width: var(--w);
+  height: 100%;
+}
+.ova-stack-bar span + span {
+  border-left: 1px solid var(--bg);
+}
+.ova-stack-bar [data-k='right'] {
+  background: var(--ova-hit);
+}
+.ova-stack-bar [data-k='wrong'] {
+  background: var(--ova-wrong);
+}
+.ova-stack-bar [data-k='none'] {
+  background: var(--ova-none);
+}
+.ova-stack li[data-tuned] .ova-stack-bar {
+  opacity: 0.6;
+}
+.ova-hbar-track span {
+  width: var(--w);
+  min-width: 2px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ova-wrong);
+}
+.ova-hbar-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.ova-stack-sub {
+  margin-top: 0.3rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.ova-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.ova-tag[data-tone='held'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+.ova-tag[data-tone='no'] {
+  border-color: color-mix(in srgb, var(--ova-absent) 50%, transparent);
+}
+.ova-chart-note {
+  margin-top: 0.7rem;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.ova-table-foot {
+  margin-top: 0.9rem;
+}
+.ova-table-foot caption {
+  padding-bottom: 0.35rem;
+  font-size: 12px;
+  text-align: left;
+  color: var(--fg-muted);
+}
+.ova-studies {
+  gap: 0;
+}
+.ova-studies li {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.ova-studies li:first-child {
+  padding-top: 0;
+}
+.ova-studies time {
+  padding-top: 0.1rem;
+  color: var(--fg-muted);
+}
+.ova-study-idea {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ova-study-result {
+  margin-top: 0.2rem;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
 .ova-table {
   width: 100%;
   border-collapse: collapse;
@@ -3295,6 +3435,11 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 }
 .ova-test-chart .ova-chart-block {
   margin-top: 0;
+}
+.ova-test-chart .ova-chart-block + .ova-chart-block {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--border);
 }
 .ova-points {
   display: grid;

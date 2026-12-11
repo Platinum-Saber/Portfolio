@@ -14,6 +14,9 @@ const CHART_HEADING: Record<string, string> = {
   'charts#ladder': 'Step by step',
   'charts#methods': 'Feature methods under the same gate',
   'charts#progress': 'From October to now',
+  'charts#heldout': 'Where each phrase ends, per set',
+  'charts#absent_rates': 'Absent objects accepted by mistake',
+  'charts#studies': 'Studies, 9 to 11 Dec',
 };
 
 export function ChartBlock({ chart }: { chart: ChartRef }) {

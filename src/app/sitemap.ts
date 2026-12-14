@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/lab/keeper',
     '/explore',
     '/open-vocabulary-detection',
+    '/visuomotor-drone-policy',
   ].map((route) => ({
     url: `${site.url}${route}`,
     lastModified: new Date(),

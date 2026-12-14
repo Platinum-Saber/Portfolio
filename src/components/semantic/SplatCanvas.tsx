@@ -17,7 +17,8 @@ import { heatGlsl } from '@/lib/semantic/heat';
 import type { SplatData } from '@/lib/semantic/splat';
 import { GaussianSplat } from './GaussianSplat';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
-import type { PointData } from './SplatStage';
+import type { PointData } from '@/lib/semantic/points';
+import { cropBox } from '@/lib/semantic/cropBox';
 
 /** The parts of drei's OrbitControls this file uses (it is typed loosely on the store). */
 type Orbit = {
@@ -88,22 +89,6 @@ const fragment = /* glsl */ `
     gl_FragColor = vec4(vColor, 1.0);
   }
 `;
-
-/** 1st and 99th percentile per axis: the room without the splat's floaters. */
-function cropBox(xyz: Float32Array): { min: Vector3; max: Vector3 } {
-  const n = xyz.length / 3;
-  const lo: number[] = [];
-  const hi: number[] = [];
-  for (let a = 0; a < 3; a++) {
-    const v = new Float32Array(n);
-    for (let i = 0; i < n; i++) v[i] = xyz[i * 3 + a];
-    v.sort();
-    const pad = 0.25;
-    lo.push(v[Math.floor(n * 0.01)] - pad);
-    hi.push(v[Math.floor(n * 0.99)] + pad);
-  }
-  return { min: new Vector3(...lo), max: new Vector3(...hi) };
-}
 
 function Cloud({ data, query, reduced }: { data: PointData; query: number; reduced: boolean }) {
   const size = useThree((s) => s.size);

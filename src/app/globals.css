@@ -3539,3 +3539,804 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   /visuomotor-drone-policy (sv-*): the SV-Net story. It shares the semantic
+   page's type, panels, tables and paper cards (.ova-*). The three students
+   read as a progression in every chart, trail and table: narrow data (red),
+   wide starts (amber), wide starts + 11x data (the site's green); the expert
+   is neutral. The 3D stages are dark in both themes and pin those colours.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --sv-expert: #4d5663;
+  --sv-p4_smoke: var(--ova-wrong);
+  --sv-p4_wide: #b7791f;
+  --sv-p4_beta_wide: var(--ova-hit);
+}
+[data-theme='dark'],
+.sv-stage,
+.sv-hero {
+  --sv-expert: #e9eef3;
+  --sv-p4_smoke: #ff6b5e;
+  --sv-p4_wide: #f2b54a;
+  --sv-p4_beta_wide: #3ddba0;
+}
+
+/* -- hero ----------------------------------------------------------------- */
+
+.sv-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: 6rem 3.5rem;
+  background: #07090c;
+  color: #e9eef3;
+}
+.sv-hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sv-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(7 9 12 / 0.92) 0%, rgb(7 9 12 / 0.72) 55%, rgb(7 9 12 / 0.5) 100%),
+    linear-gradient(0deg, rgb(7 9 12 / 0.85) 0%, rgb(7 9 12 / 0) 45%);
+}
+.sv-hero-inner {
+  width: 100%;
+}
+.sv-h1 {
+  max-width: 16ch;
+}
+.sv-hero-sub {
+  margin-top: 1.1rem;
+  max-width: 44rem;
+  font-size: 1.08rem;
+  line-height: 1.6;
+  color: rgb(233 238 243 / 0.78);
+}
+.sv-headline dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+}
+.sv-was {
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgb(233 238 243 / 0.5);
+}
+.sv-was s {
+  text-decoration-thickness: 1.5px;
+}
+.sv-hero-honesty {
+  margin-top: 1rem;
+  max-width: 46rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--status-progress);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgb(233 238 243 / 0.78);
+}
+.sv-hero-cta {
+  margin-top: 1.6rem;
+  border-color: rgb(255 255 255 / 0.22);
+  color: #e9eef3;
+}
+.sv-honesty {
+  margin-top: 3rem;
+}
+.sv-honesty .ova-honesty {
+  margin-top: 0;
+}
+
+/* -- chapters ------------------------------------------------------------- */
+
+.sv-chapter {
+  display: grid;
+  gap: 1.75rem 3rem;
+  align-items: start;
+  padding-block: clamp(4rem, 9vw, 7rem) 0;
+  scroll-margin-top: 4.5rem;
+}
+@media (min-width: 1024px) {
+  .sv-chapter[data-layout='split'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  }
+}
+.sv-full {
+  grid-column: 1 / -1;
+}
+.sv-text-wide {
+  max-width: 52rem;
+}
+.sv-anchor {
+  color: inherit;
+}
+.sv-anchor:hover {
+  color: var(--accent);
+}
+.sv-summary {
+  margin-top: 0.8rem;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+.sv-cites {
+  margin-top: 1.1rem;
+  font-size: 13px;
+}
+.sv-cites a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sv-strong {
+  font-weight: 600;
+}
+
+/* -- videos and their readouts --------------------------------------------- */
+
+.sv-media {
+  margin: 0;
+  min-width: 0;
+}
+.sv-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #07090c;
+  border: 1px solid var(--border);
+}
+.sv-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sv-frame-tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(7 9 12 / 0.7);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #e9eef3;
+  pointer-events: none;
+}
+.sv-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+@media (max-width: 599px) {
+  .sv-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sv-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-top: 0.65rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.sv-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  transition:
+    border-color var(--t-fast),
+    transform var(--t-fast);
+}
+.sv-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.sv-chip:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+.sv-chip:disabled {
+  opacity: 0.5;
+}
+.sv-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 28px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.sv-seg button:hover {
+  color: var(--fg);
+}
+.sv-seg button[aria-pressed='true'],
+.sv-seg button[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.sv-frame .sv-seg {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(7 9 12 / 0.72);
+}
+.sv-frame .sv-seg button,
+.sv-stage .sv-seg button {
+  color: rgb(233 238 243 / 0.7);
+}
+.sv-frame .sv-seg button[aria-pressed='true'],
+.sv-stage .sv-seg button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+.sv-readout {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-readout-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sv-readout-head .ova-sub {
+  margin: 0;
+}
+.sv-readout-num {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--k);
+}
+.sv-readout-svg,
+.sv-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sv-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.sv-tick {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--fg-muted);
+}
+.sv-guide {
+  stroke: var(--fg-muted);
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+.sv-mark {
+  stroke: var(--status-progress);
+  stroke-dasharray: 2 3;
+}
+.sv-mark-label {
+  fill: var(--fg);
+}
+.sv-trace {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sv-head {
+  stroke: var(--fg);
+  stroke-opacity: 0.55;
+}
+.sv-head-dot {
+  fill: var(--k);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+.sv-hist {
+  fill: color-mix(in srgb, var(--k) 10%, transparent);
+  stroke: var(--k);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sv-p99 {
+  stroke: var(--k);
+  stroke-dasharray: 4 3;
+}
+.sv-loss {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 1.5;
+}
+.sv-loss[data-test] {
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.75;
+}
+.sv-chart .ova-legend {
+  display: grid;
+  gap: 0.25rem;
+}
+.sv-chart .ova-legend .ova-faint {
+  margin-left: 0.25rem;
+}
+
+/* -- the network diagram ---------------------------------------------------- */
+
+.sv-net {
+  display: grid;
+  gap: 1rem 2.5rem;
+}
+@media (min-width: 1024px) {
+  .sv-net {
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  }
+  .sv-net-stage {
+    position: sticky;
+    top: calc(50vh - 9rem);
+  }
+}
+.sv-net-stage {
+  align-self: start;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-net-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Phones: the diagram stays readable at a fixed width, scrolls sideways, and sticks under the header while its steps pass. */
+@media (max-width: 1023px) {
+  .sv-net-stage {
+    position: sticky;
+    top: 3.75rem;
+    z-index: 2;
+    overflow-x: auto;
+    padding: 0.6rem;
+    background: var(--bg);
+    box-shadow: 0 10px 18px -14px rgb(0 0 0 / 0.5);
+  }
+  .sv-net-svg {
+    min-width: 600px;
+  }
+  .sv-net-steps li {
+    min-height: 30vh;
+  }
+}
+.sv-node rect {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1.2;
+  transition:
+    fill var(--t-fast),
+    stroke var(--t-fast);
+}
+.sv-node[data-kind='state'] rect {
+  stroke-dasharray: 4 3;
+}
+.sv-node text {
+  font-size: 15px;
+  font-weight: 550;
+  fill: var(--fg);
+}
+.sv-node {
+  transition: opacity var(--t-fast);
+}
+.sv-node[data-on] rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.sv-node[data-dim] {
+  opacity: 0.45;
+}
+.sv-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg-muted) 60%, transparent);
+  stroke-width: 1.4;
+  transition: stroke var(--t-fast);
+}
+.sv-edge[data-on] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.sv-arrow {
+  fill: color-mix(in srgb, var(--fg-muted) 80%, transparent);
+}
+.sv-net-steps li {
+  padding: 1rem 0 1rem 1rem;
+  border-left: 2px solid var(--border);
+  transition:
+    border-color var(--t-fast),
+    opacity var(--t-fast);
+}
+@media (min-width: 1024px) {
+  .sv-net-steps li {
+    min-height: 24vh;
+    opacity: 0.55;
+  }
+  .sv-net-steps li[data-on] {
+    opacity: 1;
+  }
+}
+.sv-net-steps li[data-on] {
+  border-color: var(--accent);
+}
+.sv-net-label {
+  font-weight: 600;
+}
+.sv-net-sub {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* -- the training stepper --------------------------------------------------- */
+
+.sv-steps {
+  display: grid;
+  gap: 1.1rem;
+  counter-reset: sv-step;
+}
+.sv-steps li {
+  position: relative;
+  padding: 0 0 0 2.6rem;
+}
+.sv-step-n {
+  position: absolute;
+  top: -0.15rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sv-step-k {
+  font-weight: 600;
+}
+.sv-step-v {
+  margin-top: 0.3rem;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+@media (min-width: 900px) {
+  .sv-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .sv-steps li {
+    padding: 2.8rem 0 0;
+  }
+  .sv-steps li::before {
+    content: '';
+    position: absolute;
+    top: 0.8rem;
+    left: 2.4rem;
+    right: -0.75rem;
+    border-top: 1px dashed var(--border);
+  }
+  .sv-steps li:last-child::before {
+    display: none;
+  }
+}
+.sv-eq {
+  max-width: 46rem;
+}
+
+/* -- the 3D stages ------------------------------------------------------------ */
+
+.sv-stage {
+  position: relative;
+  overflow: hidden;
+  height: clamp(360px, 62vh, 600px);
+  border-radius: 16px;
+  background: #07090c;
+  color: #e9eef3;
+}
+.sv-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.sv-stage-seg {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(7 9 12 / 0.72);
+}
+.sv-stage-seg button[data-k='narrow'][aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--sv-p4_smoke);
+}
+.sv-stage-seg button[data-k='wide'][aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--sv-p4_wide);
+}
+.sv-stage-note {
+  position: absolute;
+  left: 0.85rem;
+  bottom: 0.7rem;
+  right: 0.85rem;
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.7);
+  pointer-events: none;
+}
+.sv-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.6);
+}
+.sv-cover {
+  position: relative;
+  height: 100%;
+}
+.sv-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+}
+.sv-replay > .sv-cover img {
+  height: auto;
+  border-radius: 14px;
+}
+.sv-cover-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 2.5rem 1rem 3rem;
+  background: linear-gradient(0deg, rgb(7 9 12 / 0.92), rgb(7 9 12 / 0));
+  color: #e9eef3;
+}
+.sv-cover-bar .ova-muted {
+  color: rgb(233 238 243 / 0.65);
+}
+.sv-replay {
+  margin-top: 1rem;
+  border-radius: 18px;
+}
+.sv-replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.sv-replay-grid {
+  display: grid;
+  gap: 0.9rem;
+}
+@media (min-width: 1024px) {
+  .sv-replay-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.sv-replay-key {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.85rem;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.85);
+  pointer-events: none;
+}
+.sv-replay-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sv-replay-side {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+}
+.sv-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 14px;
+}
+.sv-pick button {
+  border-radius: 10px;
+  min-height: 34px;
+  justify-content: flex-start;
+}
+.sv-pick .ova-key-dot,
+.sv-replay-key .ova-key-dot {
+  background: var(--k);
+}
+.sv-clock[hidden],
+.sv-replay-side[hidden] {
+  display: none;
+}
+.sv-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.9rem;
+}
+.sv-clock input[type='range'] {
+  flex: 1 1 12rem;
+  accent-color: var(--accent);
+}
+.sv-clock-t {
+  min-width: 4.5rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+.sv-off-tag {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--k);
+  background: rgb(7 9 12 / 0.8);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--k);
+  white-space: nowrap;
+}
+
+/* -- tables, details --------------------------------------------------------- */
+
+.sv-table-wrap {
+  margin-top: 1.6rem;
+}
+.sv-table caption {
+  text-align: left;
+}
+.sv-table th[scope='row'] {
+  white-space: nowrap;
+}
+.sv-bounds {
+  min-width: 15rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sv-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--k);
+  vertical-align: 0.05em;
+}
+.sv-notes {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.8rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+.sv-details {
+  margin-top: 1.4rem;
+}
+.sv-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.sv-details img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.7rem;
+  border-radius: 10px;
+}
+
+/* -- the card from one story to the next (both pages) ---------------------- */
+
+.story-next {
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+.story-card {
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  padding: 0.8rem;
+  border-radius: 18px;
+  transition:
+    transform var(--t-fast) var(--ease-console),
+    box-shadow var(--t-fast);
+}
+@media (min-width: 700px) {
+  .story-card {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+.story-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-lift);
+}
+.story-card-media {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 16 / 9;
+  background: #07090c;
+}
+.story-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--t-page) var(--ease-console);
+}
+.story-card:hover .story-card-media img {
+  transform: scale(1.03);
+}
+.story-card-body {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem 0.4rem 0;
+}
+.story-card-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.story-card-text {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}

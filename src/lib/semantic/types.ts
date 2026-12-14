@@ -18,6 +18,8 @@ export type Block = {
   x: number;
   y: number;
   title: string;
+  /** What the block holds, drawn as chips in the diagram; `used: false` is extracted but unread by the default query. */
+  diagram_parts?: DiagramPart[];
   kicker: string;
   io: { in: string; out: string };
   summary: string;
@@ -32,7 +34,8 @@ export type Block = {
 };
 
 /** The part of a block the client diagram needs. */
-export type DiagramBlock = Pick<Block, 'id' | 'lane' | 'x' | 'y' | 'title'>;
+export type DiagramPart = { label: string; used: boolean; note?: string };
+export type DiagramBlock = Pick<Block, 'id' | 'lane' | 'x' | 'y' | 'title' | 'diagram_parts'>;
 
 export type TestingSection = {
   id: string;

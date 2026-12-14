@@ -131,8 +131,33 @@ export const ArchitectureDiagram = memo(function ArchitectureDiagram({
               onClick={() => onPick(b.id)}
               tabIndex={hidden ? -1 : undefined}
             >
-              <span className="ova-block-no">{String((order.get(b.id) ?? 0) + 1).padStart(2, '0')}</span>
-              <span className="ova-block-title">{b.title}</span>
+              {b.diagram_parts ? (
+                <>
+                  <span className="ova-block-head">
+                    <span className="ova-block-no">{String((order.get(b.id) ?? 0) + 1).padStart(2, '0')}</span>
+                    <span className="ova-block-title">{b.title}</span>
+                  </span>
+                  <span className="ova-parts">
+                    {b.diagram_parts.map((p) => (
+                      <span key={p.label} className="ova-part" data-used={p.used ? '' : undefined}>
+                        {p.used ? (
+                          p.label
+                        ) : (
+                          <>
+                            <s>{p.label}</s>
+                            {p.note && <span className="ova-part-note"> · {p.note}</span>}
+                          </>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="ova-block-no">{String((order.get(b.id) ?? 0) + 1).padStart(2, '0')}</span>
+                  <span className="ova-block-title">{b.title}</span>
+                </>
+              )}
             </button>
           );
         })}

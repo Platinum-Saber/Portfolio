@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export default function OpenVocabularyPage() {
-  const blocks = pipeline.map(({ id, lane, x, y, title }) => ({ id, lane, x, y, title }));
+  const blocks = pipeline.map(({ id, lane, x, y, title, diagram_parts }) => ({ id, lane, x, y, title, diagram_parts }));
   return (
     <div className="ova-bleed">
       <Hero />

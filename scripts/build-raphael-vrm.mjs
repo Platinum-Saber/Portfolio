@@ -2,7 +2,7 @@
  * Builds the web copy of Raphael's 3D model for /lab/raphael.
  *
  *   node scripts/build-raphael-vrm.mjs [in] [out]
- *   default: assets/raw/raphael.vrm -> public/models/raphael.vrm
+ *   default: assets/raw/raphael.vrm -> public/models/raphael-2.vrm
  *
  * Why not build-assets.mjs / glTF-Transform: the file is VRM 0.x. Its `VRM`
  * extension (humanoid bones, blink and mouth shapes, spring-bone hair, MToon
@@ -18,6 +18,15 @@
  *   MeshoptDecoder undoes it on load. The 57 face shapes are mostly zeros,
  *   which is where most of the saving comes from.
  *
+ * - The scarf: its Blender export left it OPAQUE with the picture only in the
+ *   emissive slot over a black base, so its transparent texels (black, alpha
+ *   0) drew as a black patch. It becomes MASK at 0.5 with the same picture as
+ *   its base colour (for the alpha; the factor stays black, so it looks the
+ *   same). See fixScarf().
+ * - Every texture with transparent texels gets the nearest visible colour
+ *   bled into them (bleedAlpha), so filtering at a cut edge never pulls in
+ *   the black the exporter wrote there.
+ *
  * Deterministic: the same input gives the same bytes.
  */
 import fs from 'node:fs';
@@ -26,7 +35,7 @@ import sharp from 'sharp';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 const IN = process.argv[2] ?? 'assets/raw/raphael.vrm';
-const OUT = process.argv[3] ?? 'public/models/raphael.vrm';
+const OUT = process.argv[3] ?? 'public/models/raphael-2.vrm';
 const MAX_SIDE = 1024;
 const MIN_BYTES = 32 * 1024;
 
@@ -73,10 +82,67 @@ const addUsed = (json, name, required = false) => {
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
 const BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
+/** The scarf's material, fixed in place (see the header). Idempotent. */
+function fixScarf(json) {
+  const m = json.materials.find((x) => x.name === 'Scarf_Clean_DoubleSided_Alpha');
+  if (!m) throw new Error('scarf material not found');
+  const tex = m.emissiveTexture ?? m.pbrMetallicRoughness?.baseColorTexture;
+  if (!tex) throw new Error('scarf has no texture');
+  m.alphaMode = 'MASK';
+  m.alphaCutoff = 0.5;
+  m.pbrMetallicRoughness = { ...(m.pbrMetallicRoughness ?? {}), baseColorTexture: { index: tex.index } };
+}
+
+/**
+ * Fill every alpha-0 texel with the average colour of its already-filled
+ * neighbours, ring by ring outward from the visible ones. Alpha is untouched,
+ * so nothing that was invisible becomes visible. Returns false if the image
+ * has no transparent texels next to visible ones.
+ */
+function bleedAlpha(px, w, h) {
+  const n = w * h;
+  const filled = new Uint8Array(n);
+  let todo = 0;
+  for (let i = 0; i < n; i++) {
+    if (px[i * 4 + 3] > 0) filled[i] = 1;
+    else todo++;
+  }
+  if (!todo || todo === n) return false;
+  let frontier = [];
+  for (let i = 0; i < n; i++) if (!filled[i]) frontier.push(i);
+  while (frontier.length) {
+    const next = [];
+    const done = [];
+    for (const i of frontier) {
+      const x = i % w;
+      const y = (i / w) | 0;
+      let r = 0, g = 0, b = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if ((dx || dy) && xx >= 0 && yy >= 0 && xx < w && yy < h && filled[yy * w + xx]) {
+            const j = (yy * w + xx) * 4;
+            r += px[j]; g += px[j + 1]; b += px[j + 2]; c++;
+          }
+        }
+      if (c) done.push([i, Math.round(r / c), Math.round(g / c), Math.round(b / c)]);
+      else next.push(i);
+    }
+    if (!done.length) break;
+    for (const [i, r, g, b] of done) {
+      px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b;
+      filled[i] = 1;
+    }
+    frontier = next;
+  }
+  return true;
+}
+
 async function main() {
   await MeshoptEncoder.ready;
   const src = fs.readFileSync(IN);
   const { json, bin } = readGlb(src);
+  fixScarf(json);
   if (json.buffers.length !== 1 || json.buffers[0].uri) throw new Error('expected one embedded buffer');
 
   // New bytes per bufferView; null = drop (never happens here, kept simple).
@@ -96,10 +162,16 @@ async function main() {
     }
     const meta = await sharp(data).metadata();
     const scale = Math.min(1, MAX_SIDE / Math.max(meta.width, meta.height));
-    const webp = await sharp(data)
-      .resize(Math.round(meta.width * scale), Math.round(meta.height * scale), { kernel: 'lanczos3' })
-      .webp({ quality: 88, alphaQuality: 100, effort: 6 })
-      .toBuffer();
+    let img2 = sharp(data).resize(Math.round(meta.width * scale), Math.round(meta.height * scale), {
+      kernel: 'lanczos3',
+    });
+    if (meta.hasAlpha) {
+      const { data: px, info } = await img2.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      if (bleedAlpha(px, info.width, info.height)) console.log(`  ${img.name}: colour bled under transparent texels`);
+      img2 = sharp(px, { raw: { width: info.width, height: info.height, channels: 4 } });
+    }
+    // `exact` keeps the RGB under alpha 0; without it the encoder may zero it again.
+    const webp = await img2.webp({ quality: 88, alphaQuality: 100, effort: 6, exact: true }).toBuffer();
     views[img.bufferView] = webp;
     img.mimeType = 'image/webp';
     webpOf.set(i, i);

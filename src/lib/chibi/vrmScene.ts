@@ -15,7 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 
 /**
- * Raphael's 3D model (public/models/raphael.vrm, built by
+ * Raphael's 3D model (public/models/raphael-2.vrm, built by
  * scripts/build-raphael-vrm.mjs) in a small orbit viewer for /lab/raphael.
  *
  * Loaded only when the visitor asks for it (ModelViewer.tsx), so three.js and

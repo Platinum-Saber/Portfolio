@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { VrmView } from '@/lib/chibi/vrmScene';
 import { useReducedMotion } from '@/lib/chibi/useScrollProgress';
 
-const URL = '/models/raphael.vrm';
-const SIZE = '3.3 MB';
+const URL = '/models/raphael-2.vrm';
+const SIZE = '3.4 MB';
 
 type State = { kind: 'idle' } | { kind: 'loading'; f: number } | { kind: 'live' } | { kind: 'error' };
 

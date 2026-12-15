@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
@@ -397,6 +398,7 @@ export function Scene(props: {
       camera={{ position: [4.6, 2.4, 6.4], fov: 45 }}
       gl={{ antialias: true, powerPreference: 'low-power' }}
     >
+      <ContextLossGuard />
       <color attach="background" args={['#0e1114']} />
       <Simulation {...props} />
       <OrbitControls

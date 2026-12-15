@@ -49,6 +49,13 @@ export function Stage({
   children: ReactNode;
 }) {
   const push = pushVector();
+  const [pinStart, pinEnd] = pinRange(count);
+  // The take-off: the craft starts parked over the hero's scene and joins
+  // its orbit over the first 70% of chapter one, before that lap's push.
+  const takeoff: [number, number] = [
+    pinStart,
+    pinStart + ((pinEnd - pinStart) / count) * 0.7,
+  ];
   return (
     <div
       className="stage"
@@ -64,7 +71,7 @@ export function Stage({
       }
     >
       <div className="stage-inner">
-        <Mascot range={pinRange(count)} />
+        <Mascot range={[pinStart, pinEnd]} takeoff={takeoff} />
         {children}
       </div>
     </div>
@@ -75,12 +82,20 @@ export function Chapter({
   index,
   count,
   label,
+  wide = false,
+  className,
+  backdrop,
   children,
 }: {
   index: number;
   count: number;
   /** Mono uppercase index line. Decorative in the sequence, useful in the stack. */
   label?: string;
+  /** A 72rem column instead of the 48rem reading column - the hero only. */
+  wide?: boolean;
+  className?: string;
+  /** Full-bleed layer behind the body, e.g. the hero's canvas. */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   const [pinStart, pinEnd] = pinRange(count);
@@ -97,7 +112,7 @@ export function Chapter({
 
   return (
     <section
-      className="chapter"
+      className={['chapter', wide && 'chapter-wide', className].filter(Boolean).join(' ')}
       style={
         {
           ['--ch-from' as string]: `cover ${from.toFixed(2)}%`,
@@ -105,14 +120,19 @@ export function Chapter({
         } as CSSProperties
       }
     >
-      <div className="chapter-body mx-auto w-full max-w-3xl px-4 sm:px-5">
+      {backdrop}
+      <div
+        className={`chapter-body mx-auto w-full px-4 sm:px-5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+      >
+        {/* R6: a heading, not a <p> - the chapter's cards use <h3>, and
+            Lighthouse flagged h1 -> h3 with nothing between. Same look. */}
         {label && (
-          <p
-            className="mb-5 font-mono text-[11px] tracking-widest uppercase"
+          <h2
+            className="mb-5 font-mono text-[11px] font-normal tracking-widest uppercase"
             style={{ color: 'var(--fg-muted)' }}
           >
             {label}
-          </p>
+          </h2>
         )}
         {children}
       </div>

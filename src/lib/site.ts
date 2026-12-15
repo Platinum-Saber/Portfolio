@@ -34,11 +34,16 @@ export const site = {
 
 export const nav = [
   { href: '/', label: 'Home' },
-  { href: '/projects', label: 'Projects' },
+  // R3 (docs/REDESIGN-TELEMETRY.md A5-1): About · The Lab · Explore · Contact.
+  // Projects left the nav; it is linked from the hero, the "Selected work"
+  // chapter and the footer.
   { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact' },
+  // The /lab index is a light content page; its live card scenes load only
+  // after idle, so normal prefetch is fine here.
+  { href: '/lab', label: 'The Lab' },
   // The simulation is one of the site's two views, so it is reachable from
   // every page rather than only from the end of the home sequence.
   // `heavy: true` turns OFF Next's link prefetch for it - see Nav.tsx.
   { href: '/explore', label: 'Explore', heavy: true },
+  { href: '/contact', label: 'Contact' },
 ] as const;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls } from '@react-three/drei';
 import {
@@ -142,6 +143,7 @@ function Shell({ children, active, label }: { children: React.ReactNode; active:
       aria-label={label}
       role="img"
     >
+      <ContextLossGuard />
       <color attach="background" args={['#07090c']} />
       {children}
       <Fit />

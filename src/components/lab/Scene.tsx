@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
@@ -99,10 +100,41 @@ function Focus({
  *  - stops the props (and never starts the loop) under prefers-reduced-motion
  *  - caps DPR at 1.75 so high-density phones don't render 3x the pixels
  */
+/**
+ * Eases the exploded-view amount toward its target (R5). One shared value
+ * for the model, the frustum and every marker, so they all move as one.
+ * Asks for frames only while moving: the canvas renders on demand when idle.
+ */
+function ExplodeDriver({
+  target,
+  amountRef,
+  instant,
+}: {
+  target: number;
+  amountRef: React.RefObject<number>;
+  instant: boolean;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    invalidate();
+  }, [target, invalidate]);
+  useFrame((_state, delta) => {
+    const now = amountRef.current;
+    if (now === target) return;
+    const next = instant ? target : now + (target - now) * (1 - Math.exp(-delta * 5));
+    amountRef.current = Math.abs(next - target) < 1e-3 ? target : next;
+    invalidate();
+  });
+  return null;
+}
+
 export function Scene({
   selected,
   onSelect,
+  exploded,
 }: {
+  /** Parts drawn apart, with what each is wired to (R5). */
+  exploded: boolean;
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
@@ -113,6 +145,7 @@ export function Scene({
   // touches the scene it stops for good - a slowly drifting model makes the
   // hotspots genuinely hard to hit, especially on touch.
   const [hasInteracted, setHasInteracted] = useState(false);
+  const explode = useRef(0);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -176,6 +209,7 @@ export function Scene({
         camera={{ position: start, fov: 38 }}
         gl={{ antialias: true, powerPreference: 'low-power' }}
       >
+        <ContextLossGuard />
         <color attach="background" args={['#0e1114']} />
 
         <Grid
@@ -192,10 +226,17 @@ export function Scene({
           infiniteGrid
         />
 
+        <ExplodeDriver
+          target={exploded ? 1 : 0}
+          amountRef={explode}
+          instant={reducedMotion}
+        />
+
         <AirframeModel
           spin={animating}
           selected={selected}
           instant={reducedMotion}
+          explode={explode}
         />
 
         {DRONE_COMPONENTS.map((component, index) => (
@@ -206,6 +247,8 @@ export function Scene({
             active={selected === component.id}
             dimmed={selected !== null && selected !== component.id}
             onSelect={onSelect}
+            explode={explode}
+            exploded={exploded}
           />
         ))}
 
@@ -223,7 +266,8 @@ export function Scene({
 
         <Focus
           selected={selected}
-          home={Math.hypot(...start)}
+          // Pulled back while apart, so the parts and their markers fit.
+          home={Math.hypot(...start) * (exploded ? 1.45 : 1)}
           instant={reducedMotion}
         />
       </Canvas>

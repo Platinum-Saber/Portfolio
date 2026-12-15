@@ -175,20 +175,6 @@ const ASSETS = [
     keepNodes: /^(rotor|part)-/,
   },
   {
-    src: 'assets/raw/city.glb',
-    out: 'public/models/city.glb',
-    /**
-     * Authored `KHR_materials_unlit`, which is why it belongs here rather than
-     * in the schematic profile: three builds it a `MeshBasicMaterial` by
-     * itself, so it keeps its own colour and ignores the craft's lighting rig
-     * exactly as the rest of the world does. Nothing to convert.
-     */
-    profile: 'pbr',
-    /** Already lean. The budget is its own count - simplify is a no-op. */
-    targetTriangles: 2616,
-    textureSize: 512,
-  },
-  {
     src: 'assets/raw/quadcopter.glb',
     out: 'public/models/quadcopter.glb',
     profile: 'schematic',

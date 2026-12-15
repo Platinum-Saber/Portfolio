@@ -34,7 +34,10 @@ export function Nav() {
           className="inline-flex shrink-0 items-center gap-2 font-mono text-[13px] font-semibold tracking-tight whitespace-nowrap sm:text-sm"
         >
           <Logo size={30} className="shrink-0" />
-          {site.name}
+          {/* R6: under 400px the name gives way so all four destinations
+              fit without scrolling ("Contact" was cut off at 375px). It stays
+              in the accessible name. */}
+          <span className="max-[399px]:sr-only">{site.name}</span>
         </TransitionLink>
 
         {/*

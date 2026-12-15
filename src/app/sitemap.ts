@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about',
     '/contact',
     '/lab',
+    '/lab/drone',
     '/lab/sobel',
     '/lab/ascilam',
     '/lab/keeper',

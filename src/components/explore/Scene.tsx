@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
-import { Grid, Html } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import { Vector3, type Group } from 'three';
 import { clampedPosition } from './panelPosition';
 import { Drone, NEUTRAL } from '@/lib/explore/flight';
@@ -14,6 +15,9 @@ import { Lighting } from './Lighting';
 import { World, zoneColor } from './World';
 import { Ribbon } from './Ribbon';
 import { Guide } from '@/lib/explore/guide';
+import { tourOrder } from '@/lib/explore/terrain';
+import { createHudDriver } from './hud/driveHud';
+import { FOG_COLOR, FOG_DENSITY } from './Terrain';
 import { ConsoleCard } from '../ConsoleCard';
 
 /**
@@ -48,7 +52,9 @@ function Rig({
   activeId,
   discovered,
   reducedMotion,
+  hud,
 }: {
+  hud: React.RefObject<HTMLDivElement | null>;
   zones: Zone[];
   input: React.RefObject<FlightInput>;
   flying: boolean;
@@ -62,6 +68,10 @@ function Rig({
   const drone = useMemo(() => new Drone(), []);
   const guide = useMemo(() => new Guide(), []);
   const body = useRef<Group>(null);
+
+  const route = useMemo(() => tourOrder(zones), [zones]);
+  // R4: the flight instruments are DOM, written from this loop - see driveHud.
+  const driveHud = useMemo(() => createHudDriver(() => hud.current), [hud]);
 
   const desired = useMemo(() => new Vector3(), []);
   const look = useMemo(() => new Vector3(), []);
@@ -137,6 +147,18 @@ function Rig({
     look.set(drone.x, drone.y + 0.6, drone.z);
     state.camera.lookAt(look);
 
+    driveHud({
+      camera: state.camera,
+      width: state.size.width,
+      height: state.size.height,
+      delta,
+      drone,
+      zones,
+      route,
+      activeId,
+      discovered,
+    });
+
     // Zone entry. Hysteresis on the way out - leaving needs a little more
     // distance than entering - or a panel flickers when you hover on the edge.
     let nearestId: string | null = null;
@@ -191,20 +213,6 @@ function Rig({
         discovered={discovered}
         activeId={activeId}
         reducedMotion={reducedMotion}
-      />
-
-      <Grid
-        args={[4, 4]}
-        cellSize={4}
-        cellThickness={0.5}
-        cellColor="#1c2128"
-        sectionSize={20}
-        sectionThickness={0.9}
-        sectionColor="#243040"
-        fadeDistance={140}
-        fadeStrength={1.5}
-        position={[0, 0, 0]}
-        infiniteGrid
       />
 
       <group ref={body}>
@@ -281,6 +289,7 @@ function Rig({
 }
 
 export function Scene(props: {
+  hud: React.RefObject<HTMLDivElement | null>;
   zones: Zone[];
   input: React.RefObject<FlightInput>;
   flying: boolean;
@@ -302,8 +311,12 @@ export function Scene(props: {
          craft to read as metal against a deliberately dark world. */
       scene={{ environmentIntensity: 1.05 }}
     >
-      <color attach="background" args={['#0b0e11']} />
-      <fog attach="fog" args={['#0b0e11', 60, 190]} />
+      <ContextLossGuard />
+      <color attach="background" args={[FOG_COLOR]} />
+      {/* R4: exponential, not linear - near things stay crisp and the far
+          range dissolves, like a depth camera's. The custom shaders in
+          Terrain and FlightPath apply the same curve themselves. */}
+      <fogExp2 attach="fog" args={[FOG_COLOR, FOG_DENSITY]} />
       <Rig {...props} reducedMotion={reducedMotion} />
     </Canvas>
   );

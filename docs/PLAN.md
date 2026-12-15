@@ -31,24 +31,24 @@
 
 Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⏸️ Parked
 
-**The lab, as of 2026-10-01.** Six interactive pieces, each on its own route so three.js is
-never loaded by a content page. JS is the last harness measurement (§6); model bytes are the
-built files in `public/models/`.
+**The lab, as of 2026-12-15** (redesign R6; JS from `scripts/r6-check.mjs`, §6). `/lab` is now
+an index of live cards; each piece still has its own route, so three.js never loads on a
+content page.
 
 | Route | What | Uncompressed JS | Models |
 |---|---|---|---|
-| `/lab` | Airframe Explorer - the FYP quad from its own CAD, as a schematic with selectable parts | 1,411 KB\* | 214 KB (`fyp-drone-parts.glb`) |
-| `/lab/sobel` | Sobel edge detection as a WebGL2 shader, live on camera | 477 KB (no three.js) | - |
-| `/lab/ascilam` | Collaborative SLAM arena - two scouts, drift, fusion | 1,397 KB | - |
-| `/lab/keeper` | Goalkeeper interception - two sightings, an EKF, one servo | 1,376 KB | - |
-| `/explore` | The whole portfolio as a world you fly through, in the real FYP quad | 1,487 KB | 766 KB (`fyp-drone` + `city`) |
+| `/lab` | Index - four live mini-scenes in one WebGL2 context, no three.js | 525 KB | 22.5 KB (`airframe-edges.bin`) |
+| `/lab/drone` | Airframe Explorer - the FYP quad from its own CAD, selectable parts, exploded view | 1,495 KB | 214 KB (`fyp-drone-parts.glb`) |
+| `/lab/sobel` | Sobel edge detection as a WebGL2 shader, three-band compare | 494 KB (no three.js) | - |
+| `/lab/ascilam` | Collaborative SLAM arena - two scouts, wheel-slip slider, fusion | 1,405 KB | - |
+| `/lab/keeper` | Goalkeeper interception - two sightings, an EKF, one servo | 1,382 KB | - |
+| `/explore` | The portfolio as a contour-map flight path, in the real FYP quad | 1,499 KB | 739 KB (`fyp-drone`) |
 | `/explore/lab` | The portfolio as a room with a console, flown in the real FYP quad | 1,476 KB\* | 3,429 KB (`lab` + `fyp-drone`) |
 
-\* Measured 2026-09-24, before the 2026-09-30 CAD commit added `AirframeModel`, `LabCraft` and
-part selection. Re-run the harness before quoting these. **`/explore/lab` is ≈4.9 MB against the
-5 MB budget** - there is no room for another asset in that scene.
+\* Not re-measured in R6. **`/explore/lab` is ≈4.9 MB against the 5 MB budget** - there is no
+room for another asset in that scene.
 
-Content routes: 464 KB (2026-09-24), no three.js. `/` pulls no GLB.
+Content routes: `/projects` 479 KB (2026-12-15), no three.js. `/` pulls no GLB; since the redesign it loads ~29 KB of raw-WebGL2 code after idle (hero + Lab cards).
 
 **Where things stand (2026-10-01).** Phases 0, 3, 4 and 8 are done; Phase 7 is dropped. The site
 moved from Vercel to **Cloudflare Workers** on 2026-09-24 ([`DEPLOY-CLOUDFLARE.md`](./DEPLOY-CLOUDFLARE.md))
@@ -991,6 +991,15 @@ still gives you the whole portfolio.
 
 Append here whenever a non-obvious call gets made. Format: date - decision - why.
 
+- **2026-12-15** - **"Spatial telemetry" redesign, R1–R6** ([`REDESIGN-TELEMETRY.md`](./REDESIGN-TELEMETRY.md)). The calls a later session would otherwise re-open:
+  - **A second accent: copper, for hardware only.** Mint stays "live / you can touch this"; copper marks physical things (traces, the frame, battery, dividers). Copper is never a link colour, so the one-accent rule for *interaction* still holds. Both themes have their own value (`--copper` #9a5b00 light, #e8a23a dark).
+  - **WebGL on `/`, reversing DESIGN-LANGUAGE §6.5.** The hero terrain and the four Lab cards are raw WebGL2 (no three.js). They load after idle, share one context for the cards, draw only on screen, and fall back to posters for reduced motion, no WebGL2, data saver, under 4 GB memory or a lost context. Cost measured: 28.7 KB transferred, LCP still text.
+  - **Nav: About · The Lab · Explore · Contact.** Projects left the nav; it is one click away from the hero, the "Selected work" chapter and the footer. Below 400px the name beside the logo hides so all four fit.
+  - **`/lab` became an index; the drone explorer moved to `/lab/drone`.** A nav item called "The Lab" that opened one of four pieces would hide the other three. Old `/lab` links still land one click from the drone.
+  - **`/explore` ground: contour map instead of the city plate.** `city.glb` and the wireframe skyline are gone (the build entry too; the raw source stays in `assets/raw/`). Title stays "Explore": "Spatial Telemetry Flight Path" failed the read-aloud rule in `CLAUDE.md`.
+  - **Plain-language copy is now a project rule** (`CLAUDE.md`, 2026-12-15): what it does and why first, jargon explained beside it or moved to the detail.
+  - **Portal poster re-shot without the city** (`portal-flight-1200/700.webp`), now by a script: `scripts/capture-portal-poster.mjs` (prod build, Edge, overlays hidden, 2.8:1 band at 45% of the canvas height). The alt text describes the contour map. The old `portal-fyp-*.webp` files were deleted.
+
 - **2026-11-07** - CS4533 added as the second guide, with two new mechanisms rather than one long page: course *parts* (a Labs tab) and *mock papers* (JSON, client-side marking). Lab code shown in the guide is read from the exact files that were compiled and run; numbers quoted in the labs tab are from those runs on a 2-core box and vary by machine, so the text gives ranges, not single figures.
 - **2026-11-07 (later)** - **`npm audit` to zero with `overrides`, not `audit fix --force`.** `--force` would have *downgraded* `@opennextjs/cloudflare` to 0.3.0 and `eslint-config-next` to 15. All 19 findings were transitive pins, so `package.json` `overrides` lift them to patched releases: glob ^14.0.4 (pinned 10.3.3 by `@node-minify/core` inside OpenNext), minimatch ^11.0.5 (glob, typescript-eslint), brace-expansion ^1.1.21 (ESLint plugins via minimatch 3), postcss-selector-parser ^6.1.5 (exact pin in `@tailwindcss/typography`), katex → the direct dep (rehype-katex/remark-math). The callers use only `glob`/`globSync`/`minimatch()`, unchanged across those majors. Verified: clean `npm ci`, tsc, ESLint, `next build`, OpenNext build, preview smoke test. When a parent ships its own fix, drop that override.
   - Same day, OpenNext 1.20.16 began refusing `run_worker_first` unless `assets.html_handling` is `"none"` (exact-path assets only, so `/x` cannot reach `x.html` past the middleware). Set in `wrangler.jsonc`; `public/` has no HTML, so nothing visible changed.
@@ -1252,6 +1261,17 @@ _Record asset sizes, Lighthouse scores, and fps measurements here as you go - be
 | 2026-10-01 | Portal poster re-shot with the FYP quad | `portal-fyp-*.webp` - 1200 px WebP **15,838 B** · 700 px WebP **10,146 B** |
 | 2026-10-01 | `/explore` models after the craft swap | fyp-drone 739 KB + city 27 KB = **766 KB** (was 437 KB with the VT-802) |
 | 2026-08-23 | Environment candidates rejected on measurement | `a_metaverse_bar` floors at 400k tris / 7.1 MB; `sci_fi_hallway` 402 MB source, over GitHub's 100 MB file limit; `scifi_room_interior` 170–262 KB but an interior |
+| 2026-12-15 | **Redesign R6, per-route JS** (`scripts/r6-check.mjs`, `next start`, Edge, fresh context per route, after 6 s so idle loads count) | uncompressed / transferred: `/` **538 / 171 KB** · `/lab` 525 / 165 · `/lab/drone` 1,495 / 423 · `/lab/sobel` 494 / 151 · `/lab/ascilam` 1,405 / 395 · `/lab/keeper` 1,382 / 389 · `/explore` 1,499 / 426 · `/projects` 479 / 145 |
+| 2026-12-15 | Redesign, three.js on content routes | none - `/`, `/lab`, `/lab/sobel`, `/projects` load no chunk over 400 KB |
+| 2026-12-15 | Redesign, `/` hero + Lab-card code loaded after first paint | **28.7 KB** transferred (9 chunks), cap 35 KB; plus `airframe-edges.bin` 22.5 KB (13.8 KB gzipped) |
+| 2026-12-15 | Redesign, largest contentful paint | `/` 240 ms (the name heading) · lab routes 136–188 ms · `/projects` 204 ms - text everywhere, never a poster |
+| 2026-12-15 | Redesign, `/explore` | **40 draw calls** (cap 60), 60 fps desktop; models now `fyp-drone.glb` only (city.glb removed) |
+| 2026-12-15 | Redesign, Lab cards on `/lab` | 60 fps desktop with all four live through one WebGL2 context; 8 posters 63 KB total |
+| 2026-12-15 | **Lighthouse 12, mobile** (local `next start`, headless Edge; reports in `docs/lighthouse/`) | `/` perf **64–72** over 8 runs (TBT 1.2–3.5 s, LCP 2.6–3.0 s, CLS 0) · `/projects` perf **70–95** over 4 runs (TBT 0.2–1.3 s, LCP 2.4–2.8 s). Accessibility, best practices, SEO **100** on both after the R6 fixes (were 95 / 100 / 100 on `/`) |
+| 2026-12-15 | Lighthouse, live site before the redesign, same setup | `/` perf 80, TBT 370 ms, LCP 2.8 s, Speed Index 6.1 s (redesign: 3.1–3.7 s) |
+| 2026-12-15 | What the `/` blocking time is (trace) | the main thread waiting on the GPU process: WebGL context creation and shader linking under headless software rendering, scaled ×4 by Lighthouse's CPU throttle. Not JS. `/lab` (cards, no hero) scores 90 |
+| 2026-12-15 | Portal poster re-shot (contour map, no city) | `portal-flight-*.webp` - 1200 px WebP **24,804 B** · 700 px WebP **8,560 B** |
+| 2026-12-15 | Shader linking made parallel (`src/lib/gl/core.ts`) - main thread blocked inside WebGL calls on `/`, cold browser each run, 4 runs each | link waits **670–800 ms → ~2 ms** (one old run 340 ms). Left: the first `getContext`, 850–950 ms, which is the browser starting its GPU process and is paid by any WebGL page. Lighthouse after: `/` 51–79 over 6 runs - inside the noise, because that start-up dominates |
 
 Measured by loading each route from `next start` in headless Chromium and summing JS
 response bodies. The number worth keeping: a real-time CV demo cost 13 KB, because it is

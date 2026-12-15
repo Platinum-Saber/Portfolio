@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls } from '@react-three/drei';
 import {
@@ -348,6 +349,7 @@ export function SplatCanvas({ data, query, active, reduced, mode = 'points', spl
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       aria-label={`${splatOn ? 'Gaussian splat' : '3D point cloud'} of the backroom${q ? `, coloured by relevancy to “${q.text}”` : ''}`}
     >
+      <ContextLossGuard />
       <color attach="background" args={['#06080c']} />
       <group visible={!splatOn}>
         <Cloud data={data} query={query} reduced={reduced} />

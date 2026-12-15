@@ -7,6 +7,7 @@ import {
   Box3,
   EdgesGeometry,
   Group,
+  Matrix3,
   Object3D as Object3DImpl,
   LineBasicMaterial,
   LineSegments,
@@ -173,7 +174,17 @@ export function SchematicModel({
   spin = false,
   highlight = null,
   instant = false,
+  explodeOffsets,
+  explode,
 }: {
+  /**
+   * Exploded view (R5): how far each component moves when fully apart, keyed
+   * by component id, in the frame this model is placed in. With `explode`,
+   * a 0..1 amount the caller eases - read every frame, so it can move without
+   * a React render.
+   */
+  explodeOffsets?: Readonly<Record<string, readonly [number, number, number]>>;
+  explode?: { readonly current: number };
   url: string;
   /** Longest bounding-box dimension after scaling, in world units. */
   span: number;
@@ -237,8 +248,9 @@ export function SchematicModel({
 
     root.userData.looks = looks;
     normalise(root, span, anchor);
+    if (explodeOffsets) root.userData.explode = explodePlan(root, explodeOffsets);
     return root;
-  }, [scene, span, color, fillOpacity, edgeOpacity, threshold, anchor]);
+  }, [scene, span, color, fillOpacity, edgeOpacity, threshold, anchor, explodeOffsets]);
 
   useDisposeOnUnmount(object);
   const ref = useModelMotion(spin, {
@@ -248,7 +260,47 @@ export function SchematicModel({
     instant,
   });
 
+  const applied = useRef(0);
+  useFrame(() => {
+    const root = ref.current;
+    const amount = explode?.current ?? 0;
+    const plan = root?.userData.explode as ExplodeItem[] | undefined;
+    if (!plan || amount === applied.current) return;
+    applied.current = amount;
+    for (const item of plan) item.node.position.copy(item.base).addScaledVector(item.dir, amount);
+  });
+
   return <primitive ref={ref} object={object} />;
+}
+
+type ExplodeItem = { node: Object3D; base: Vector3; dir: Vector3 };
+
+/**
+ * Which nodes move in the exploded view, and by how much in their own
+ * parent's units. A component's topmost node moves - except a rotor, whose
+ * spin pivot moves instead, or the offset would turn with the propeller.
+ */
+function explodePlan(
+  root: Object3D,
+  offsets: Readonly<Record<string, readonly [number, number, number]>>,
+): ExplodeItem[] {
+  root.updateMatrixWorld(true);
+  const plan: ExplodeItem[] = [];
+  const seen = new Set<Object3D>();
+  root.traverse((child: Object3D) => {
+    const part = child.userData.part;
+    if (typeof part !== 'string' || !offsets[part]) return;
+    // Only the topmost node of a component: skip if an ancestor has a part.
+    for (let o = child.parent; o; o = o.parent) if (typeof o.userData.part === 'string') return;
+    const node =
+      child.parent && typeof child.parent.userData.spinDirection === 'number' ? child.parent : child;
+    if (seen.has(node) || !node.parent) return;
+    seen.add(node);
+    const [x, y, z] = offsets[part];
+    const toLocal = new Matrix3().setFromMatrix4(node.parent.matrixWorld.clone().invert());
+    plan.push({ node, base: node.position.clone(), dir: new Vector3(x, y, z).applyMatrix3(toLocal) });
+  });
+  return plan;
 }
 
 type Look = {

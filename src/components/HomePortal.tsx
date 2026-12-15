@@ -31,23 +31,29 @@ export function HomePortal() {
   return (
     <div className="w-full">
       <div>
-        <ConsoleCard title="Flight console" meta="Standby">
-          <div className="-mx-1 mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/portal-fyp-1200.webp"
-              srcSet="/images/portal-fyp-700.webp 700w, /images/portal-fyp-1200.webp 1200w"
-              sizes="(min-width: 640px) 640px, 100vw"
-              width={1200}
-              height={429}
-              alt="The portfolio rendered as a wireframe world, seen from behind the aircraft you fly through it."
-              className="w-full rounded-sm border"
-              style={{ borderColor: 'var(--border)' }}
-              decoding="async"
-              loading="lazy"
-            />
-          </div>
-
+        {/* R6: the picture goes in `lead`, above the field list - inside the
+            <dl> it was a child a definition list may not have (Lighthouse). */}
+        <ConsoleCard
+          title="Flight console"
+          meta="Standby"
+          lead={
+            <div className="-mx-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/portal-flight-1200.webp"
+                srcSet="/images/portal-flight-700.webp 700w, /images/portal-flight-1200.webp 1200w"
+                sizes="(min-width: 640px) 640px, 100vw"
+                width={1200}
+                height={429}
+                alt="The portfolio laid out as a contour map, with a glowing flight path between the stops, seen from behind the drone you fly."
+                className="w-full rounded-sm border"
+                style={{ borderColor: 'var(--border)' }}
+                decoding="async"
+                loading="lazy"
+              />
+            </div>
+          }
+        >
           <ConsoleField label="Scene">Explore Projects Virtually</ConsoleField>
           <ConsoleField label="Controls">WASD · arrows for altitude and yaw</ConsoleField>
         </ConsoleCard>

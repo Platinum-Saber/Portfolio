@@ -22,6 +22,7 @@ import {
   useImmersive,
 } from './useImmersive';
 import type { JumpRequest, Telemetry } from './Scene';
+import { FlightHud } from './hud/FlightHud';
 import { AudioToggle } from '../AudioToggle';
 import { engine, engineOff } from '@/lib/audio';
 import { MAX_SPEED } from '@/lib/explore/flight';
@@ -110,6 +111,8 @@ export function Explorer({ zones }: { zones: Zone[] }) {
     () => new Set(),
   );
   const [telemetry, setTelemetry] = useState<Telemetry>(EMPTY);
+  // R4 flight instruments: DOM the scene's loop writes to directly.
+  const hud = useRef<HTMLDivElement>(null);
 
   const input = useRef<FlightInput>({ ...NEUTRAL });
   // State, not a ref: the scene is a child and must not write back into its
@@ -356,6 +359,7 @@ export function Explorer({ zones }: { zones: Zone[] }) {
       >
         {support === 'ok' && (
           <Scene
+            hud={hud}
             zones={zones}
             input={input}
             flying={flying}
@@ -364,6 +368,17 @@ export function Explorer({ zones }: { zones: Zone[] }) {
             jump={jump}
             activeId={activeId}
             discovered={discovered}
+          />
+        )}
+
+        {support === 'ok' && (
+          <FlightHud
+            ref={hud}
+            zones={zones}
+            flying={flying}
+            showMap={!coarsePointer}
+            mapRaised={immersive}
+            reading={activeId !== null}
           />
         )}
 

@@ -161,7 +161,7 @@ export default function ExplorePage() {
           Inside the lab
         </Link>
         <Link
-          href="/lab"
+          href="/lab/drone"
           className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
           style={{ color: 'var(--accent)' }}
         >

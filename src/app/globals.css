@@ -23,6 +23,12 @@
   --t-page: 420ms;
   --ease-console: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* Display step for the R2 hero name - `text-display`. */
+  --text-display: clamp(3rem, 9vw, 7.5rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+
   --default-transition-duration: var(--t-fast);
   --default-transition-timing-function: var(--ease-console);
 }
@@ -41,6 +47,15 @@
      The light-theme values are darkened so the text still reads on a pale page. */
   --status-progress: #8a6500;
   --status-done: #1a7f37;
+
+  /* Telemetry layer - docs/REDESIGN-TELEMETRY.md (R1). Copper is the second
+     accent: mint = interactive/live, copper = hardware/physical. Never on a
+     text link. Darkened here so it holds contrast on the pale page. */
+  --copper: #9a5b00;
+  --copper-soft: rgba(154, 91, 0, 0.1);
+  --grid-line: rgba(20, 40, 40, 0.07);
+  --hud-text: #4b6b65;
+  --on-accent: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -53,6 +68,11 @@
   --accent-soft: rgba(61, 219, 160, 0.12);
   --status-progress: #f5c542;
   --status-done: #4ade80;
+  --copper: #e8a23a;
+  --copper-soft: rgba(232, 162, 58, 0.14);
+  --grid-line: rgba(140, 200, 190, 0.07);
+  --hud-text: #8fb9b0;
+  --on-accent: #06120d;
 }
 
 @utility no-scrollbar {
@@ -96,6 +116,8 @@
 
 @layer base {
   html {
+    /* The home hero breaks out of <main> to 100vw - see `.hero-visual`. */
+    overflow-x: clip;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
@@ -4383,4 +4405,672 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   font-size: 14.5px;
   line-height: 1.55;
   color: var(--fg-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   Telemetry layer - docs/REDESIGN-TELEMETRY.md, phase R1.
+
+   Instrument furniture: a hairline grid, CAD corner brackets, a filled
+   primary button and the readout rail. All of it is CSS on server
+   components, so it costs 0 KB of JavaScript on any route. Everything here
+   except `.btn-primary` is decoration and is `aria-hidden` at the call site.
+   --------------------------------------------------------------------------- */
+
+/* Hairline grid. `--grid-size` sets the pitch; a major line every 4 cells. */
+@utility hud-grid {
+  --grid-size: 32px;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    var(--grid-size) var(--grid-size),
+    var(--grid-size) var(--grid-size),
+    calc(var(--grid-size) * 4) calc(var(--grid-size) * 4),
+    calc(var(--grid-size) * 4) calc(var(--grid-size) * 4);
+}
+
+@layer components {
+  /* The primary action: filled accent, the one solid button on a screen.
+     Glass stays the default for everything else. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, white) inset;
+    transition:
+      transform var(--t-fast) var(--ease-console),
+      box-shadow var(--t-fast) var(--ease-console);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 60%, white) inset,
+      0 6px 24px -6px var(--accent);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* HudFrame: four CAD corner brackets drawn by one pseudo-element (eight
+     gradients), plus an optional hairline border. `--bracket` is arm length. */
+  .hud-frame {
+    --bracket: 14px;
+    --bracket-c: var(--accent);
+    position: relative;
+  }
+  .hud-frame[data-tone='copper'] {
+    --bracket-c: var(--copper);
+  }
+  .hud-frame[data-tone='muted'] {
+    --bracket-c: var(--hud-text);
+  }
+  .hud-frame[data-outline] {
+    outline: 1px solid color-mix(in srgb, var(--bracket-c) 18%, transparent);
+    outline-offset: -1px;
+  }
+  .hud-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --b: var(--bracket-c);
+    background:
+      linear-gradient(var(--b), var(--b)) top left / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) top left / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) top right / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) top right / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) bottom left / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) bottom left / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) bottom right / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) bottom right / 1px var(--bracket);
+    background-repeat: no-repeat;
+    opacity: 0.8;
+  }
+
+  /* TelemetryRail: a column of mono label/value readouts. Each value is a
+     vertical strip of pre-computed readings; the animation steps the strip so
+     the numbers tick with no JavaScript. `steps(n)` over a -n offset shows
+     readings 0..n-1 and wraps, so the strip needs no duplicate first item.
+     Under reduced motion it holds on the first reading. */
+  .telemetry-rail {
+    display: grid;
+    align-content: start;
+    align-self: start;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.2;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .telemetry-rail-group {
+    display: grid;
+    gap: 0.2rem;
+    padding-block: 0.4rem;
+    border-top: 1px solid var(--grid-line);
+  }
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: 3.2em auto;
+    gap: 0.75em;
+  }
+  .telemetry-label {
+    opacity: 0.6;
+  }
+  .telemetry-value {
+    height: 1.2em;
+    overflow: hidden;
+    text-align: right;
+  }
+  .telemetry-strip {
+    display: flex;
+    flex-direction: column;
+  }
+  .telemetry-strip > span {
+    height: 1.2em;
+  }
+  .telemetry-row[data-live] .telemetry-value {
+    color: var(--accent);
+  }
+}
+
+@keyframes telemetry-tick {
+  to {
+    transform: translateY(calc(var(--n) * -1.2em));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .telemetry-strip {
+    animation: telemetry-tick var(--dur, 4s) steps(var(--n)) infinite;
+    animation-delay: var(--delay, 0s);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Home hero - docs/REDESIGN-TELEMETRY.md, phase R2.
+
+   Chapter one of the stage. Text on the left in static HTML; `HeroVisual`
+   fills the section behind it (poster first, then the live canvas). The
+   visual is masked out toward the left so the name always sits on plain
+   background, whatever the scene happens to be doing under it.
+   --------------------------------------------------------------------------- */
+
+.chapter-hero {
+  position: relative;
+  /* Stack mode (phones, no scroll timelines, reduced motion): a first screen
+     of its own. The stage rules below override this when they apply. */
+  min-height: 86svh;
+  display: flex;
+  align-items: center;
+}
+
+/* The layout's <main> is a 48rem column on every route, and the stage lives
+   inside it. The hero alone breaks out to the full viewport width: the visual
+   runs edge to edge, and the text gets a 72rem column. `overflow-x: clip` on
+   <html> (base layer) stops the half-scrollbar overshoot of 100vw from
+   becoming a sideways scroll; `clip`, unlike `hidden`, leaves sticky alone. */
+.hero-visual {
+  position: absolute;
+  inset: 0;
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+}
+
+@media (min-width: 900px) {
+  .hero-visual {
+    /* Right ~60% of the viewport, faded in from its left edge. */
+    left: calc(50% - 50vw + 40vw);
+    opacity: 1;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 38%),
+      linear-gradient(to bottom, #000 70%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 38%),
+      linear-gradient(to bottom, #000 70%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+
+.hero-poster,
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 900ms var(--ease-console);
+}
+/* The poster is the FALLBACK, not a placeholder. Shown on every load, it was
+   the page's LCP element (measured 2026-12-15) - a 70 KB image deciding the
+   metric instead of the name. So on the normal path the live scene fades in
+   over empty space, and the poster appears only when the scene will not run:
+   reduced motion (CSS alone, no JS needed), or HeroVisual setting
+   `data-fallback` (no WebGL2, data saver, a shader that will not link, a lost
+   context). No background-image is applied otherwise, so nothing downloads. */
+.hero-poster {
+  background: center / cover no-repeat;
+}
+.hero-visual[data-fallback] .hero-poster {
+  background-image: url('/images/hero-terrain-dark-960.webp');
+}
+[data-theme='light'] .hero-visual[data-fallback] .hero-poster {
+  background-image: url('/images/hero-terrain-light-960.webp');
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-poster {
+    background-image: url('/images/hero-terrain-dark-960.webp');
+  }
+  [data-theme='light'] .hero-poster {
+    background-image: url('/images/hero-terrain-light-960.webp');
+  }
+}
+.hero-canvas {
+  opacity: 0;
+}
+.hero-visual[data-live] .hero-canvas {
+  opacity: 1;
+}
+.hero-visual[data-live] .hero-poster {
+  opacity: 0;
+}
+
+.chapter-hero .chapter-body {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 900px) {
+  /* Wide chapters (the hero, the lab) break out of <main>'s 48rem. */
+  .chapter-wide .chapter-body {
+    flex: none;
+    width: min(72rem, 100vw - 3rem);
+    max-width: none;
+    margin-inline: calc(50% - min(36rem, 50vw - 1.5rem)) 0;
+  }
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5rem;
+}
+@media (min-width: 1100px) {
+  .hero {
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  }
+}
+
+.hero-rail,
+.hero-socials {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .hero-rail {
+    display: grid;
+  }
+  .hero-socials {
+    display: flex;
+  }
+}
+
+.hero-copy h1 {
+  /* Display type is set tight; keep the descender of the second line clear
+     of the role line. */
+  margin-bottom: 1.1rem;
+}
+.hero-role {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero-lede {
+  margin-top: 0.9rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+
+.hero-socials {
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--grid-line);
+}
+.hero-socials a {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: var(--fg-muted);
+  transition: color var(--t-fast) var(--ease-console);
+}
+.hero-socials a:hover {
+  color: var(--accent);
+}
+
+/* On the stage, the visual tilts back into a floor as chapter one hands off -
+   the "terrain flattens" beat from the reference video. Pure scroll-driven
+   CSS over the chapter's own slice of the stage timeline. */
+@keyframes hero-tilt {
+  to {
+    transform: perspective(1100px) rotateX(42deg) translateY(10%) scale(1.08);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+    /* `.chapter-hero` is later in the file than `.chapter`, so its stack-mode
+       `position: relative` would win and unpin the hero - restore it here. */
+    .chapter-hero {
+      position: absolute;
+      min-height: 0;
+    }
+    .hero-visual {
+      transform-origin: 50% 85%;
+      animation: hero-tilt linear both;
+      animation-timeline: --stage;
+      animation-range: var(--ch-from) var(--ch-to);
+    }
+  }
+}
+
+/* Mascot take-off (R2) - see `takeoff` in components/Mascot.tsx.
+   At rest the craft is parked over the hero's chip (~72vw, ~54vh) instead of
+   on the lap's start point, which now falls on the hero lede. The offsets are
+   that target minus the lap start, written in the orbit's own units so they
+   hold at every viewport: the lap starts at theta 133.2deg on a -20deg tilted
+   ellipse, i.e. (-0.6433a + 0.2493b, 53vh + 0.2341a - 0.2549b) from the stage
+   centre line. It joins the orbit by 70% of chapter one, ahead of the push. */
+@keyframes mascot-takeoff {
+  from {
+    translate:
+      calc(22vw + var(--orbit-a) * 0.6433 - var(--orbit-b) * 0.2493)
+      calc(1vh - var(--orbit-a) * 0.2341 + var(--orbit-b) * 0.2549);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+    .mascot {
+      animation: mascot-takeoff ease-in-out both;
+      animation-timeline: --stage;
+      animation-range: var(--takeoff-from) var(--takeoff-to);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Lab cards - docs/REDESIGN-TELEMETRY.md, phase R3. See LabGrid.tsx.
+
+   Layout: one column on phones, two from 640px. Inside the pinned home
+   stage (`lab-grid-compact`) a chapter must fit one screen, so 900-1279px
+   uses short horizontal cards and 1280px+ puts all four in a row.
+   --------------------------------------------------------------------------- */
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .lab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lab-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-subtle) 72%, transparent);
+  transition:
+    border-color var(--t-fast) var(--ease-console),
+    box-shadow var(--t-fast) var(--ease-console),
+    transform var(--t-fast) var(--ease-console);
+}
+.lab-card:hover,
+.lab-card:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 10px 32px -12px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateY(-2px);
+}
+
+.lab-media {
+  --bracket: 10px;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 70%, #000 30%);
+}
+[data-theme='light'] .lab-media {
+  background: color-mix(in srgb, var(--bg-subtle) 80%, var(--fg) 4%);
+}
+.lab-poster,
+.lab-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 700ms var(--ease-console);
+}
+.lab-poster {
+  background: center / cover no-repeat;
+}
+.lab-media[data-fallback] .lab-poster {
+  background-image: var(--poster-dark);
+}
+[data-theme='light'] .lab-media[data-fallback] .lab-poster {
+  background-image: var(--poster-light);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-poster {
+    background-image: var(--poster-dark);
+  }
+  [data-theme='light'] .lab-poster {
+    background-image: var(--poster-light);
+  }
+}
+.lab-canvas {
+  opacity: 0;
+}
+.lab-media[data-live] .lab-canvas {
+  opacity: 1;
+}
+
+.lab-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.8rem 0.25rem 0.1rem;
+}
+.lab-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.lab-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lab-tag {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lab-caption {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.lab-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.lab-card:hover .lab-action svg {
+  transform: translateX(2px);
+}
+.lab-action svg {
+  transition: transform var(--t-fast) var(--ease-console);
+}
+
+/* The home chapter's version: wide column, one screen tall. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .lab-grid-compact .lab-card {
+    flex-direction: row;
+    gap: 0.9rem;
+  }
+  .lab-grid-compact .lab-media {
+    flex: 0 0 44%;
+    aspect-ratio: 4 / 3;
+  }
+  .lab-grid-compact .lab-body {
+    padding: 0.1rem 0;
+  }
+}
+@media (min-width: 1280px) {
+  .lab-grid-compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   /explore flight instruments - docs/REDESIGN-TELEMETRY.md, phase R4.
+   See explore/hud/FlightHud.tsx. The world is always dark, so these use
+   fixed colours, like the rest of the explore overlay.
+   --------------------------------------------------------------------------- */
+
+.fhud {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  z-index: 5;
+}
+
+.fhud-tape {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  width: min(320px, 44%);
+  height: 30px;
+  translate: -50% 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  border-bottom: 1px solid rgba(140, 200, 190, 0.25);
+}
+.fhud[data-flying] .fhud-tape {
+  opacity: 1;
+}
+/* A marker's panel opens at the top centre: the tape and the other markers'
+   tags step back while it is being read. */
+.fhud[data-reading] .fhud-tape {
+  opacity: 0;
+}
+.fhud[data-reading] .fhud-callout {
+  visibility: hidden;
+}
+.fhud-tape-strip {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  will-change: transform;
+}
+/* Each tick is a zero-width anchor: the line is ::before, the label (if
+   any) is the span's own text, centred above it. */
+.fhud-tick {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 11px;
+  font-size: 10px;
+  line-height: 1;
+  color: #8fb9b0;
+  white-space: nowrap;
+}
+.fhud-tick::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 5px;
+  background: rgba(143, 185, 176, 0.45);
+}
+.fhud-tick-major::before {
+  height: 9px;
+  background: rgba(143, 185, 176, 0.85);
+}
+.fhud-tick[data-cardinal] {
+  color: #3ddba0;
+  font-weight: 600;
+}
+.fhud-tape-caret {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-bottom-color: #e8a23a;
+}
+
+.fhud-callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.15rem 0.45rem;
+  /* Anchored by its bottom centre, just above the marker. */
+  translate: -50% -100%;
+  opacity: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #e8eef0;
+  background: rgba(11, 14, 17, 0.62);
+  border-left: 2px solid #3ddba0;
+  will-change: transform, opacity;
+}
+.fhud-callout:not([data-kind='project']) {
+  border-left-color: #e0a458;
+}
+.fhud-callout-dist {
+  color: #8fb9b0;
+  font-size: 10px;
+}
+
+.fhud-map {
+  --bracket: 8px;
+  --bracket-c: rgba(61, 219, 160, 0.7);
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  width: 150px;
+  height: 150px;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.fhud[data-flying] .fhud-map {
+  opacity: 1;
+}
+.fhud-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fhud-map[data-raised] {
+  bottom: 3.75rem;
+}
+@media (max-width: 640px) {
+  .fhud-map {
+    width: 110px;
+    height: 110px;
+  }
 }

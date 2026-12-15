@@ -57,20 +57,6 @@
       }
     },
     {
-      "name": "public/models/city.glb",
-      "profile": "pbr",
-      "before": {
-        "bytes": 266352,
-        "triangles": 2616,
-        "textureBytes": 152493
-      },
-      "after": {
-        "bytes": 27664,
-        "triangles": 2616,
-        "textureBytes": 2184
-      }
-    },
-    {
       "name": "public/models/quadcopter.glb",
       "profile": "schematic",
       "before": {

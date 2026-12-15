@@ -62,7 +62,9 @@ export function EdgeDetector() {
   const [session, setSession] = useState<Session | null>(null);
   const [pending, setPending] = useState<Source>('camera');
   const [message, setMessage] = useState<string | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
+  // R5: where the photo stops and the edge-strength band starts, as a
+  // fraction of the width. From -BAND (outlines only) to 1 (photo only).
+  const [compare, setCompare] = useState(0.2);
   const [fps, setFps] = useState<number | null>(null);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -72,13 +74,13 @@ export function EdgeDetector() {
   const runCounter = useRef(0);
 
   // Read inside the render loop so toggling them never restarts it.
-  const showOriginalRef = useRef(showOriginal);
+  const compareRef = useRef(compare);
   const pausedRef = useRef(false);
   const reducedMotionRef = useRef(false);
 
   useEffect(() => {
-    showOriginalRef.current = showOriginal;
-  }, [showOriginal]);
+    compareRef.current = compare;
+  }, [compare]);
 
   /** Releases the camera. The GL side is torn down by the session effect. */
   const releaseMedia = useCallback(() => {
@@ -184,7 +186,7 @@ export function EdgeDetector() {
 
       renderer.render(next.image, next.width, next.height, {
         mirror,
-        split: showOriginalRef.current ? 0.5 : 0,
+        ...bands(compareRef.current),
         edge: EDGE,
         background: BACKGROUND,
       });
@@ -313,7 +315,17 @@ export function EdgeDetector() {
     <div>
       <div
         ref={wrapperRef}
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border"
+        // Drag across the picture to move the bands - the slider below does
+        // the same, and is the keyboard route.
+        onPointerDown={(e) => {
+          if (!running) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setCompare(compareAt(e));
+        }}
+        onPointerMove={(e) => {
+          if (running && e.currentTarget.hasPointerCapture(e.pointerId)) setCompare(compareAt(e));
+        }}
+        className="relative aspect-[4/3] w-full touch-pan-y overflow-hidden rounded-lg border"
         style={{ borderColor: 'var(--border)', backgroundColor: '#0b0e11' }}
       >
         <canvas
@@ -360,22 +372,7 @@ export function EdgeDetector() {
           </div>
         )}
 
-        {running && showOriginal && (
-          <>
-            <p
-              className="pointer-events-none absolute top-3 left-3 font-mono text-[11px]"
-              style={{ color: '#7d8794' }}
-            >
-              source
-            </p>
-            <p
-              className="pointer-events-none absolute top-3 right-3 font-mono text-[11px]"
-              style={{ color: '#3ddba0' }}
-            >
-              |∇I|
-            </p>
-          </>
-        )}
+        {running && <BandLabels compare={compare} />}
 
         {running && fps !== null && (
           <p
@@ -407,15 +404,19 @@ export function EdgeDetector() {
 
       {running && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowOriginal((prev) => !prev)}
-            className="glass glass-btn glass-press px-3 py-1.5 font-mono text-[11px]"
-            style={{ color: 'var(--fg-muted)' }}
-            aria-pressed={showOriginal}
-          >
-            {showOriginal ? 'edges only' : 'compare with source'}
-          </button>
+          <label className="flex min-w-[14rem] flex-1 items-center gap-3 font-mono text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+            <span className="shrink-0">compare</span>
+            <input
+              type="range"
+              min={-BAND}
+              max={1}
+              step={0.01}
+              value={compare}
+              onChange={(e) => setCompare(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+              aria-label="Compare: slide to show more of the original photo, the raw edge strength, or the finished outlines"
+            />
+          </label>
           {source === 'camera' ? (
             <button
               type="button"
@@ -446,5 +447,59 @@ export function EdgeDetector() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Width of the raw edge-strength band, as a fraction of the picture. */
+const BAND = 0.25;
+
+/** The shader's two dividers for a slider value - see `compare` above. */
+function bands(compare: number): { split: number; split2: number } {
+  const split = Math.min(1, Math.max(0, compare));
+  const split2 = Math.min(1, Math.max(0, compare + BAND));
+  return { split, split2 };
+}
+
+/** Slider value that puts the photo/strength divider under the pointer. */
+function compareAt(e: React.PointerEvent<HTMLElement>): number {
+  const box = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width;
+  return Math.min(1, Math.max(-BAND, x));
+}
+
+/**
+ * A name over each band wide enough to hold one, so the three views explain
+ * themselves: the photo, what the maths measures, what it outputs.
+ */
+function BandLabels({ compare }: { compare: number }) {
+  const { split, split2 } = bands(compare);
+  const items: [string, number, number, string][] = [
+    ['photo', 0, split, '#9aa1ac'],
+    ['edge strength', split, split2, '#e8eef0'],
+    ['outlines', split2, 1, '#3ddba0'],
+  ];
+  return (
+    <>
+      {items.map(([label, from, to, color]) =>
+        to - from > 0.12 ? (
+          <p
+            key={label}
+            className="pointer-events-none absolute top-3 -translate-x-1/2 rounded px-1.5 py-0.5 font-mono text-[11px]"
+            style={{ left: `${((from + to) / 2) * 100}%`, color, backgroundColor: 'rgba(11,14,17,0.6)' }}
+          >
+            {label}
+          </p>
+        ) : null,
+      )}
+      {[split, split2].map((x, i) =>
+        x > 0 && x < 1 ? (
+          <span
+            key={i}
+            className="pointer-events-none absolute inset-y-0 w-px"
+            style={{ left: `${x * 100}%`, backgroundColor: 'rgba(232,162,58,0.85)' }}
+          />
+        ) : null,
+      )}
+    </>
   );
 }

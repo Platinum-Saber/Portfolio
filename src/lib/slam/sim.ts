@@ -112,6 +112,8 @@ export class Scout {
     dt: number,
     drive: [number, number] | null,
     mergedGrid: OccupancyGrid,
+    /** Visitor's wheel-slip setting (R5): multiplies this scout's own drift. */
+    slip = 1,
   ): void {
     const [forward, turn] = drive ?? this.autopilot();
 
@@ -138,7 +140,7 @@ export class Scout {
 
     // The odometry the scout actually believes. Error scales with how much it
     // moved and, more sharply, with how much it turned.
-    const noise = () => (this.random() * 2 - 1) * this.driftScale;
+    const noise = () => (this.random() * 2 - 1) * this.driftScale * slip;
     this.belief.th +=
       dth * (1 + noise() * 0.09) + Math.abs(dth) * noise() * 0.11;
     const believedStep = ds * (1 + noise() * 0.05);
@@ -278,6 +280,17 @@ export class SlamSim {
    * @param driving which scout the visitor has taken control of, if any
    * @param command their [forward, turn] input
    */
+  /**
+   * How badly the wheels slip, as a multiple of each scout's own drift: 0 is
+   * perfect odometry, 1 the default, 3 a scout on ice (R5). A method rather
+   * than a public field so a component can set it without writing into an
+   * object a hook returned.
+   */
+  private slip = 1;
+  setSlip(value: number): void {
+    this.slip = Math.max(0, value);
+  }
+
   step(
     dt: number,
     driving: 'alpha' | 'bravo' | null,
@@ -288,8 +301,8 @@ export class SlamSim {
     const clamped = Math.min(dt, 0.05);
     this.elapsed += clamped;
 
-    this.alpha.step(clamped, driving === 'alpha' ? command : null, this.merged);
-    this.bravo.step(clamped, driving === 'bravo' ? command : null, this.merged);
+    this.alpha.step(clamped, driving === 'alpha' ? command : null, this.merged, this.slip);
+    this.bravo.step(clamped, driving === 'bravo' ? command : null, this.merged, this.slip);
   }
 }
 

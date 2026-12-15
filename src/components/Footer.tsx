@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { site } from '@/lib/site';
 
 export function Footer() {
@@ -11,6 +12,10 @@ export function Footer() {
           © {new Date().getFullYear()} {site.fullName} · {site.location}
         </p>
         <div className="flex gap-4">
+          {/* Projects left the nav in R3; the footer keeps it one click away. */}
+          <Link href="/projects" className="hover:underline">
+            Projects
+          </Link>
           <a href={site.socials.github} className="hover:underline">
             GitHub
           </a>

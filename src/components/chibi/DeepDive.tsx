@@ -24,7 +24,8 @@ export function DeepDive() {
         <p className="font-mono text-xs tracking-[0.18em] text-[var(--accent)] uppercase">The whole system</p>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight">How she is built</h2>
         <p className="mt-3 leading-relaxed text-[var(--fg-muted)]">
-          Four local processes (her body, the agent, the voice and the language model) around one turn loop.
+          Four always-on programs (her body, the agent, the voice and the language model) around one turn loop,
+          plus a cat, a webcam reader and Raphael Studio that join when wanted.
           Each part below is a node in the graph above. {MEASURED_ON}
         </p>
         <nav aria-label="Parts" className="mt-4 flex flex-wrap gap-1.5">

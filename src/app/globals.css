@@ -4934,6 +4934,141 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   }
 }
 
+/* A wide card (Raphael on /lab): full row from 640px, picture beside the text. */
+.lab-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center 12%;
+  padding-top: 0.5rem;
+}
+.lab-media[data-still] {
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 35%, rgb(30 60 110 / 0.45), transparent 70%),
+    #060912;
+}
+@media (min-width: 640px) {
+  .lab-grid > li.lab-wide {
+    grid-column: 1 / -1;
+  }
+  .lab-wide .lab-card {
+    flex-direction: row;
+    gap: 1.1rem;
+  }
+  .lab-wide .lab-media {
+    flex: 0 0 50%;
+  }
+  .lab-wide .lab-body {
+    padding: 0.4rem 0.25rem;
+  }
+}
+
+/* /lab/raphael "Two bodies": the 2D sprite and the 3D viewer side by side. */
+.chibi-looks {
+  margin-top: 0;
+}
+.looks-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-subtle) 60%, transparent);
+}
+.looks-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 8px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, rgb(30 60 110 / 0.4), transparent 75%), #050810;
+}
+.looks-sprite {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  height: 96%;
+  transform: translateX(-50%);
+}
+.looks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 0.25rem 0.1rem;
+}
+.looks-credit {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.vrm-view {
+  position: absolute;
+  inset: 0;
+}
+.vrm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.vrm-canvas:active {
+  cursor: grabbing;
+}
+.vrm-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 1.25rem;
+}
+.vrm-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  filter: saturate(0.85);
+}
+.vrm-load {
+  position: relative;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--chibi-cyan) 60%, transparent);
+  background: color-mix(in srgb, #050810 70%, transparent);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--chibi-cyan);
+  cursor: pointer;
+  transition: box-shadow var(--t-fast) var(--ease-console);
+}
+.vrm-load:hover,
+.vrm-load:focus-visible {
+  box-shadow: 0 0 0 1px var(--chibi-cyan), 0 0 22px -6px var(--chibi-cyan);
+}
+.vrm-load:disabled {
+  cursor: progress;
+}
+.vrm-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.75rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
 /* ---------------------------------------------------------------------------
    /explore flight instruments - docs/REDESIGN-TELEMETRY.md, phase R4.
    See explore/hud/FlightHud.tsx. The world is always dark, so these use

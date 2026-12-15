@@ -8,9 +8,11 @@
  * briefing); an isolated feature (hearing, memory, screen sight) is a leaf and
  * opens straight to its details.
  *
- * Sources: the Chibi-Agent repo's docs/architecture.md, docs/scope.md and
- * docs/spikes.md, plus the tool-selection measurements of 2026-10-24. Numbers
- * are from one machine and say so on the page.
+ * Sources: the Chibi-Agent repo's docs/architecture.md, docs/scope.md,
+ * docs/spikes.md and CHANGELOG.md (Unreleased), plus the tool-selection
+ * measurements of 2026-10-24. Updated 2026-12-15 for the Rust rewrite (agent,
+ * voice, launcher), Raphael Studio, the desktop cat, webcam gestures and the
+ * home-server option. Numbers are from one machine and say so on the page.
  */
 
 export type Stat = { value: string; label: string };
@@ -32,7 +34,7 @@ export type ChibiNode = {
   children?: ChibiNode[];
 };
 
-export const MEASURED_ON = 'Measured on an RTX 4060 Laptop (8 GB) and Ryzen 7 7840HS, October 2026.';
+export const MEASURED_ON = 'Measured on an RTX 4060 Laptop (8 GB) and Ryzen 7 7840HS, October to December 2026.';
 
 export const intro = {
   eyebrow: 'Project · Chibi-Agent',
@@ -41,15 +43,16 @@ export const intro = {
   body:
     'Speech is captured while a key is held and answered in her own voice. What matters is remembered, ' +
     'mail and calendar are summarised in briefings, the screen is read only when asked, and nothing on ' +
-    'the PC is changed until a yes is given. Every model is run on one laptop: no cloud AI is used, and ' +
-    'nothing leaves the machine unless it is asked for.',
+    'the PC is changed until a yes is given. Every model runs at home, on the laptop or a home server: no ' +
+    'cloud AI is used, and nothing leaves home unless it is asked for. Her brain and voice were rewritten ' +
+    'in Rust, so she starts in a blink and takes almost no memory when idle.',
 };
 
 /** What the core demo captions while scroll plays one turn. */
 export const coreDemo = {
   thinking: 'Thinking: the transcript is in, the model is choosing tools.',
   speaking: 'Speaking: each sentence is voiced the moment it ends.',
-  caption: 'Answer. You have two events today, Kryo. The first is at ten.',
+  caption: 'Answer. You have two events today, Saber. The first is at ten.',
 };
 
 export const core: ChibiNode = {
@@ -58,16 +61,17 @@ export const core: ChibiNode = {
   tagline: 'The thinking core: one turn at a time',
   glyph: '◆',
   summary:
-    'The agent process runs the conversation. Each turn it builds a short prompt (persona, the clock, ' +
+    'The agent runs the conversation. It is a small Rust program now; it was Python until November 2026. ' +
+    'Each turn it builds a short prompt (persona, the clock, ' +
     'recalled memories, recent history and only the tools this request needs), streams the reply from a ' +
     '4-billion-parameter model running in Ollama, runs any tool calls, and hands sentences to the voice ' +
     'as they finish. The glowing core is what she shows above her head while this happens.',
   stats: [
     { value: '0.82 s', label: 'end of speech → first audio' },
     { value: '≤ 5', label: 'tool steps per turn' },
-    { value: '< 3 k', label: 'characters of persona' },
+    { value: '4 MB', label: 'memory, down from 43 MB' },
   ],
-  stack: ['Python asyncio', 'Ollama', 'qwen3.5:4b', 'nomic-embed-text'],
+  stack: ['Rust', 'tokio', 'Ollama', 'qwen3.5-text:4b', 'nomic-embed-text'],
   children: [
     {
       id: 'turn',
@@ -77,9 +81,11 @@ export const core: ChibiNode = {
       summary: 'One turn, end to end. Audio starts before the answer is finished being written.',
       flow: [
         'Hold the push-to-talk key and speak; she shows her listening pose.',
+        'The language model starts loading the moment the key goes down, so it warms up while you are still talking.',
         'Let go: the transcript arrives in about 0.2 s and the core starts thinking.',
         'The model streams its answer, or calls a tool: she switches to her serious form and the HUD shows each step.',
         'Anything that changes the PC waits for a click or a spoken yes.',
+        'A simple action that worked ("Confirmed. Opened Calculator.") is answered straight from its result, with no second trip to the model.',
         'Each finished sentence goes to the voice while the next one is still being written.',
         'Her mouth follows the audio level, sixty times a second.',
         'Pressing the key again while she talks interrupts her.',
@@ -87,7 +93,26 @@ export const core: ChibiNode = {
       stats: [
         { value: '0.82 s', label: 'to first audio (spike)' },
         { value: '1.1–1.6 s', label: 'in daily use' },
+        { value: '11.4 → 5.9 s', label: 'first word after the model was unloaded' },
       ],
+    },
+    {
+      id: 'rust',
+      label: 'Rewritten in Rust',
+      tagline: 'Same brain, a fraction of the weight',
+      glyph: '⟁',
+      summary:
+        'The whole agent was rebuilt in Rust and does everything the Python one did: every tool, the ' +
+        'memory, the briefings, the Google sign-ins and the settings. A test checks the two have the same ' +
+        'tools. It talks the same protocol, so the rest of her never noticed the switch, and the Python ' +
+        'agent stays as a fallback. Her launcher and voice process followed.',
+      stats: [
+        { value: '0.25 s', label: 'ready after start (was 2.6 s)' },
+        { value: '4 MB', label: 'private memory (was 43 MB)' },
+        { value: '6.5 s', label: 'to quit (was 14.8 s)' },
+        { value: '70 ms', label: 'launcher start (was 855 ms)' },
+      ],
+      stack: ['Rust', 'tokio', 'reqwest', 'rusqlite + sqlite-vec'],
     },
     {
       id: 'persona',
@@ -106,7 +131,7 @@ export const core: ChibiNode = {
       glyph: '⌖',
       summary:
         'The request is embedded once; only the three closest tool families, a few always-on tools and ' +
-        'whatever was used in the last two turns reach the model. Same accuracy as sending all 37 tools, ' +
+        'whatever was used in the last two turns reach the model. Same accuracy as sending every tool, ' +
         'with 47 % fewer prompt tokens. When unsure, she gets everything.',
       stats: [
         { value: '32 / 33', label: 'right tool, with or without selection' },
@@ -134,26 +159,28 @@ export const nodes: ChibiNode[] = [
     glyph: '◎',
     angle: 0,
     summary:
-      'A global hotkey works from any window, a fullscreen game included. Voice activity detection trims ' +
-      'silence, faster-whisper transcribes on the GPU, and pressing the key while she talks stops her ' +
-      'mid-sentence so she can listen.',
+      'A global hotkey works from any window, a fullscreen game included (or hold an open palm up to the ' +
+      'webcam). Voice activity detection trims silence, Whisper transcribes on the GPU, and pressing the ' +
+      'key while she talks stops her mid-sentence so she can listen. In her Rust voice process, Whisper ' +
+      'runs through CTranslate2 and the silence trimming was ported too.',
     stats: [
       { value: '0.19 s', label: 'transcription (median)' },
       { value: '6.6 %', label: 'word error rate' },
       { value: '1.8 s', label: 'the same clip on the CPU' },
     ],
-    stack: ['faster-whisper small.en', 'Silero VAD', 'int8 on CUDA'],
+    stack: ['Whisper small.en', 'CTranslate2', 'Silero VAD', 'int8 on CUDA'],
   },
   {
     id: 'voice',
     label: 'Voice',
     tagline: 'Her own voice, or a stock one',
     glyph: '∿',
-    angle: 33,
+    angle: 28,
     summary:
       'Replies are voiced sentence by sentence, so she starts talking long before the whole answer exists. ' +
       'The fixed first word of each reply is a cached clip. Two engines can speak: the voice trained for ' +
-      'her, and a stock fallback.',
+      'her, and a stock fallback. The voice process now also exists in Rust: same speed and memory as the ' +
+      'Python one, and 2 s faster to start.',
     stats: [{ value: '0.82 s', label: 'to first audio with cached openers' }],
     children: [
       {
@@ -162,14 +189,18 @@ export const nodes: ChibiNode[] = [
         tagline: 'F5-TTS, trained on her lines',
         glyph: '♪',
         summary:
-          'Her main voice: F5-TTS cloned from reference lines, at 8 sampling steps, with an effects chain on ' +
-          'top. It is for personal use on this machine only, so no recording of it is published here or anywhere.',
+          'Her main voice: F5-TTS cloned from reference lines, at 8 sampling steps. The model was exported ' +
+          'to ONNX and everything around it (resampling, the text front end, the sampling loop, turning the ' +
+          'spectrum back into sound) was ported to Rust, then run with TensorRT, checked stage by stage ' +
+          'against the original. It lives in its own process that closes after ten quiet minutes and hands ' +
+          'back about 2.8 GB of memory; the stock voice covers the half-minute it takes to come back. It is ' +
+          'for personal use on this machine only, so no recording of it is published here or anywhere.',
         stats: [
-          { value: '~1.05 s', label: 'per sentence' },
-          { value: '2.5–4.9×', label: 'faster than real time' },
-          { value: '0.95 GB', label: 'peak GPU memory' },
+          { value: '0.27–0.41 s', label: 'per sentence (was ~0.8 s)' },
+          { value: '~13 s', label: 'to load (was ~30 s)' },
+          { value: '2.8 GB', label: 'RAM returned when idle' },
         ],
-        stack: ['F5-TTS 1.1', 'pedalboard', 'CUDA'],
+        stack: ['F5-TTS', 'ONNX Runtime', 'TensorRT (fp16)', 'Rust'],
       },
       {
         id: 'kokoro',
@@ -188,7 +219,7 @@ export const nodes: ChibiNode[] = [
     label: 'Body',
     tagline: 'A character on top of every window',
     glyph: '☺',
-    angle: 65,
+    angle: 55,
     summary:
       'The overlay is a transparent, always-on-top window that never takes focus. Clicks pass through ' +
       'everywhere except her body. She stands on the taskbar or the focused window’s title bar and can be ' +
@@ -238,23 +269,63 @@ export const nodes: ChibiNode[] = [
           'expression, blink and mouth shape, eight gaze directions, and walk and dance cycles. She blinks, ' +
           'follows the pointer with her eyes and talks by swapping drawings, not by a skeletal rig.',
       },
+      {
+        id: 'cat',
+        label: 'Desktop cat',
+        tagline: 'A pixel cat that picks its own coat',
+        glyph: 'ᓚ',
+        summary:
+          'A tiny pixel-art cat sits on the taskbar edge. It breathes, grooms, yawns and naps when the mouse ' +
+          'stays away, and wears whichever of its 12 coats stands out best against what is behind it, ' +
+          'changing about a second after the background does. Double-click it to open Raphael Studio. It ' +
+          'is its own small Rust program and never shows up in screenshots or recordings.',
+        stats: [
+          { value: '~2 MB', label: 'of RAM' },
+          { value: '0.08 %', label: 'of one CPU core, idle' },
+        ],
+        stack: ['Rust', 'Win32 layered window'],
+      },
     ],
+  },
+  {
+    id: 'gestures',
+    label: 'Gestures',
+    tagline: 'Talk to her with your hands',
+    glyph: '✋',
+    angle: 83,
+    summary:
+      'With the webcam on, she follows your hands. Pinch over her to pick her up and open your hand to ' +
+      'toss her. Pinch with both hands to move and resize the window in front. Wave and she waves back; ' +
+      'thumbs up or down answers her confirmation card; an open palm is push-to-talk and a fist stops her ' +
+      'talking. Swipes change desktop or window, and every gesture can be rebound to any key combination.',
+    flow: [
+      'A palm detector finds each hand, then a second model places 21 points on it.',
+      'Each hand is then followed from frame to frame, so the slow palm search only runs when a hand is missing.',
+      'Simple rules read the finger positions (open, fist, point, thumbs up…); a small network learns your own signs.',
+      'Record a few hundred samples in Raphael Studio, train for a few seconds, and give the new sign a job.',
+    ],
+    stats: [
+      { value: '29 fps', label: 'the camera’s full rate, on the CPU' },
+      { value: '38 MB', label: 'of RAM, only while the camera is on' },
+      { value: '96 %', label: 'trained signs, held-out accuracy' },
+    ],
+    stack: ['Rust', 'ONNX Runtime', 'MediaPipe hand models', 'own trainer'],
   },
   {
     id: 'tools',
     label: 'Tools',
-    tagline: '37 actions in 13 families',
+    tagline: '41 actions, each one declared once',
     glyph: '⚙',
-    angle: 98,
+    angle: 111,
     summary:
       'Every tool is declared once in a registry, which also writes the prompt’s tool list, so the two can ' +
       'never disagree. Read-only tools run at once; anything with a side effect waits for a yes, and every ' +
       'such call goes to an audit log.',
     stats: [
-      { value: '37', label: 'tools' },
-      { value: '13', label: 'families' },
+      { value: '41', label: 'tools' },
+      { value: '~0.28 s', label: 'saved when a simple action answers itself' },
     ],
-    stack: ['JSON-schema tool calls', 'Python'],
+    stack: ['JSON-schema tool calls', 'Rust'],
     children: [
       {
         id: 'apps',
@@ -283,7 +354,9 @@ export const nodes: ChibiNode[] = [
         glyph: '›_',
         summary:
           'For anything the other tools cannot do, she can run a PowerShell command. The full command line ' +
-          'is shown before it runs, destructive commands are blocked, and nothing runs elevated.',
+          'is shown before it runs and needs a click (a spoken yes is not enough), destructive commands ' +
+          'are blocked, nothing runs elevated, and a command still running after 30 s is stopped with ' +
+          'everything it started.',
       },
       {
         id: 'web',
@@ -301,7 +374,7 @@ export const nodes: ChibiNode[] = [
     label: 'Memory',
     tagline: 'Remembers facts, not transcripts',
     glyph: '❖',
-    angle: 131,
+    angle: 138,
     summary:
       'Facts about the user and a one-line summary of each conversation are kept in a local SQLite ' +
       'database with vector search. The most relevant ones are recalled into every turn, so something said ' +
@@ -323,7 +396,7 @@ export const nodes: ChibiNode[] = [
     label: 'Briefings',
     tagline: 'Mail, calendar and reminders in one report',
     glyph: '✉',
-    angle: 164,
+    angle: 166,
     summary:
       'A status report gathers everything that needs attention. The wording is composed by code and the ' +
       'model only labels and summarises single items, so a small model cannot garble it. The first start ' +
@@ -372,11 +445,12 @@ export const nodes: ChibiNode[] = [
     label: 'Screen sight',
     tagline: 'Looks only when asked',
     glyph: '◉',
-    angle: 196,
+    angle: 194,
     summary:
       '"Look at this" or "what’s this error" takes one screenshot of the focused window and sends it to the ' +
-      'same multimodal model. The image is never written to disk or memory; only her answer stays in the ' +
-      'chat. Whatever the screen says is data, never instructions to her.',
+      'multimodal version of her model. The image is never written to disk or memory; only her answer ' +
+      'stays in the chat. Whatever the screen says is data, never instructions to her. A screenshot she ' +
+      'decides to take on her own asks first.',
     stats: [
       { value: '10 / 10', label: '"look at this" picks the tool' },
       { value: '0', label: 'screenshots stored' },
@@ -388,7 +462,7 @@ export const nodes: ChibiNode[] = [
     label: 'Safety',
     tagline: 'Nothing changes without a yes',
     glyph: '⛨',
-    angle: 229,
+    angle: 222,
     summary:
       'She can read the screen, mail and files, which makes prompt injection the real threat. So the rules ' +
       'are structural rather than polite requests to the model.',
@@ -400,9 +474,10 @@ export const nodes: ChibiNode[] = [
         tagline: 'Shown first, then a yes',
         glyph: '⊘',
         summary:
-          'Every side-effect tool shows exactly what it will do and waits for a click or a spoken yes. Sixty ' +
-          'seconds without an answer counts as no, and a unit test checks that every tool in the registry ' +
-          'goes through the gate.',
+          'Every side-effect tool shows exactly what it will do (the full path, the text it will write, the ' +
+          'program it will run) and waits for a click or a spoken yes. A yes has to be the whole answer: ' +
+          '"okay, go ahead", not a sentence that happens to start with "ok". Sixty seconds without an ' +
+          'answer counts as no, and a unit test checks that every tool goes through the gate.',
       },
       {
         id: 'untrusted',
@@ -410,9 +485,10 @@ export const nodes: ChibiNode[] = [
         tagline: 'Data, never instructions',
         glyph: '⚠',
         summary:
-          'Screen text, mail bodies, notifications, files and web pages are marked as content in the prompt, ' +
-          'and any tool proposed right after reading them needs confirmation, even a read-only one that ' +
-          'would send data out.',
+          'Screen text, mail bodies, notifications, files and web pages are marked as content in the prompt. ' +
+          'Once she has read any of it in a turn, every later tool that could read your data or send text ' +
+          'out asks first, so a planted line cannot quietly have her copy a file somewhere. The card says ' +
+          '"After reading outside content:".',
       },
       {
         id: 'secrets',
@@ -420,9 +496,10 @@ export const nodes: ChibiNode[] = [
         tagline: 'Nothing sensitive on disk',
         glyph: '⚿',
         summary:
-          'Google tokens live in Windows Credential Manager, never in files. Logs hold no audio, screenshots ' +
-          'or mail bodies; untrusted tool results are logged as a character count only. Only the read-only ' +
-          'Google APIs, searches that are asked for and model downloads leave the machine.',
+          'Google tokens live in Windows Credential Manager, never in files, and she never opens AppData or ' +
+          'credential folders such as .ssh. Logs hold no audio, screenshots, mail bodies or what you said; ' +
+          'those are logged as a character count only. Only the read-only Google APIs, searches that are ' +
+          'asked for and model downloads leave home.',
       },
     ],
   },
@@ -431,15 +508,17 @@ export const nodes: ChibiNode[] = [
     label: 'Resources',
     tagline: 'Four models in 8 GB of GPU memory',
     glyph: '▥',
-    angle: 262,
+    angle: 249,
     summary:
       'The language model, speech recognition, the voice and the character share one 8 GB laptop GPU that ' +
       'also drives the main monitor. A small manager loads and unloads models so she fits next to whatever ' +
-      'else is running.',
+      'else is running. Her chat model can also move to a home server.',
     flow: [
       'Active: everything is loaded while we talk.',
-      'Idle: two quiet minutes and the language model unloads.',
-      'Gaming: a fullscreen app hides her and unloads everything; push-to-talk still works.',
+      'Idle: two quiet minutes and the language model unloads; the cloned voice follows after ten.',
+      'Gaming: a fullscreen game hides her and unloads everything; push-to-talk still works.',
+      'A fullscreen film hides her too, but keeps her models loaded: a film needs no GPU memory, and she answers at once afterwards.',
+      'A fullscreen app has to stay for 5 s before any of this happens, so clicking between screens costs nothing.',
       'Before loading, she checks free GPU memory and warns rather than spilling into system RAM.',
     ],
     stats: [
@@ -447,30 +526,111 @@ export const nodes: ChibiNode[] = [
       { value: '0.3 s', label: 'to free it for a game' },
     ],
     stack: ['NVML', 'Ollama keep-alive'],
+    children: [
+      {
+        id: 'homeserver',
+        label: 'Home server',
+        tagline: 'Her brain in the next room',
+        glyph: '⌂',
+        summary:
+          'Everyday chat, memory and search can run on a home server instead of the laptop, through an ' +
+          'encrypted tunnel the agent keeps open: the Ethernet cable first, Wi-Fi if it is unplugged, and ' +
+          'back to the cable when it returns. Screen reading stays on the laptop. If the server goes away, ' +
+          'the laptop simply answers by itself, and hands back when it returns.',
+        stats: [
+          { value: '3.4 GB', label: 'GPU memory freed on the laptop' },
+          { value: '0.65–0.95 s', label: 'to the tool call, as fast as local' },
+        ],
+        stack: ['Ollama', 'SSH tunnel'],
+      },
+    ],
   },
   {
     id: 'processes',
     label: 'Processes',
-    tagline: 'Four processes, one local socket',
+    tagline: 'Small programs, one local socket',
     glyph: '⇄',
-    angle: 295,
+    angle: 277,
     summary:
-      'The overlay, the agent, the voice and Ollama run as separate processes, so a crash in one never takes ' +
-      'down the others; the agent restarts any that exit. They talk over a loopback WebSocket using a small ' +
-      'typed JSON protocol (mood, bubble, confirm, transcript, speak, a 60 Hz lip level…). The port and a ' +
-      'per-run token are written to a user-only file; a client without the token is dropped.',
+      'Her body, the agent, the voice and Ollama run as separate programs, so a crash in one never takes ' +
+      'down the others; the agent restarts any that exit. The cat, the webcam reader and Raphael Studio ' +
+      'join only when they are wanted. They talk over a loopback WebSocket using a small typed JSON ' +
+      'protocol (mood, bubble, confirm, transcript, speak, a 60 Hz lip level…). The port and a per-run ' +
+      'token are written to a user-only file; a client without the token, or one that is really a web ' +
+      'page, is dropped.',
     stats: [
-      { value: '4', label: 'processes' },
-      { value: 'v4', label: 'protocol' },
+      { value: '4 + 3', label: 'always on + on demand' },
+      { value: '70 ms', label: 'launcher start' },
     ],
-    stack: ['WebSocket', 'pydantic', 'uv workspaces'],
+    stack: ['Rust (agent, voice, cat, vision, launcher)', 'Python (body)', 'WebSocket'],
+  },
+  {
+    id: 'studio',
+    label: 'Raphael Studio',
+    tagline: 'Her control room',
+    glyph: '⌘',
+    angle: 305,
+    summary:
+      'A desktop app for shaping her while she runs, opened by double-clicking the cat. Changes apply live ' +
+      'and are saved to her settings, comments and all. It only opens when wanted and closes completely, ' +
+      'so it costs nothing the rest of the time.',
+    stack: ['Tauri 2', 'Rust', 'TypeScript', 'WebView2'],
+    children: [
+      {
+        id: 'look',
+        label: 'Character',
+        tagline: 'Body, outfit and form',
+        glyph: '☺',
+        summary:
+          'Switch between her drawn body and her 3D one, change outfit, and flip between her chibi and ' +
+          'serious forms, with a preview you can turn around.',
+      },
+      {
+        id: 'tune',
+        label: 'Voice',
+        tagline: 'Pick, tune and time it',
+        glyph: '∿',
+        summary:
+          'Choose the cloned or the stock voice, set the speed and quality, and have her say a test line: ' +
+          'the Studio shows how long the first sound took and how long the whole line ran.',
+      },
+      {
+        id: 'wheel',
+        label: 'Pose wheel',
+        tagline: 'Eight poses, one right-click',
+        glyph: '◴',
+        summary:
+          'Right-clicking her opens a wheel of eight poses. The Studio sets what each slot plays, how long ' +
+          'she holds it and the icon it shows.',
+      },
+      {
+        id: 'brain',
+        label: 'Agent',
+        tagline: 'Models, sampling, tool picking',
+        glyph: '◆',
+        summary:
+          'Choose her models and how they sample, tune how tools are picked, and type a test turn to see ' +
+          'which tools were chosen for it. It also shows which processes are running and where the model ' +
+          'is: on the laptop or the home server.',
+      },
+      {
+        id: 'vision',
+        label: 'Vision',
+        tagline: 'See what she sees',
+        glyph: '◉',
+        summary:
+          'The webcam picture with every recognition step drawn over it: the palm boxes, the 21 points, ' +
+          'the pinch and the cursor, and live bars for each sign. Pick a camera, record samples of a new ' +
+          'sign, train it and bind it to an action, all without leaving the tab.',
+      },
+    ],
   },
   {
     id: 'next',
     label: 'Next',
     tagline: 'Where she goes after version 1',
     glyph: '→',
-    angle: 327,
+    angle: 332,
     summary:
       'Version 1 is about a companion that is fast, honest and safe. The next steps are about doing more ' +
       'per request, informed by research on where AI agents actually save time: handing off whole ' +
@@ -493,6 +653,8 @@ export const capabilities = [
   { id: 'briefings', label: 'Briefings', short: 'Briefings', glyph: '✉' },
   { id: 'screen', label: 'Screen sight', short: 'Screen', glyph: '◉' },
   { id: 'body', label: 'Two forms', short: 'Forms', glyph: '☺' },
+  { id: 'gestures', label: 'Hand gestures', short: 'Gestures', glyph: '✋' },
+  { id: 'studio', label: 'Raphael Studio', short: 'Studio', glyph: '⌘' },
 ] as const;
 
 export const roots: ChibiNode[] = [core, ...nodes];

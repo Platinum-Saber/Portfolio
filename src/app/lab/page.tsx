@@ -12,7 +12,7 @@ import { LabGrid } from '@/components/lab/LabGrid';
 export const metadata: Metadata = {
   title: 'The Lab',
   description:
-    'Four of my projects you can try in the browser: a drone you can take apart, an edge finder for your camera, two robots mapping a room together, and a robot goalkeeper.',
+    'Projects you can try in the browser: a drone you can take apart, an edge finder for your camera, two robots mapping a room together, a robot goalkeeper, and Raphael, my desktop AI companion, in 2D and 3D.',
 };
 
 export default function LabIndexPage() {

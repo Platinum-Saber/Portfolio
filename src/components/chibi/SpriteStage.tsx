@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import manifest from '../../../public/images/raphael/manifest.json';
-import { beat, phases, voiceLevel } from '@/lib/chibi/timeline';
 
 /**
  * Raphael as her desktop overlay draws her on the `svg-rig` branch: the
@@ -15,11 +14,9 @@ import { beat, phases, voiceLevel } from '@/lib/chibi/timeline';
  * - Gaze: the pointer's direction from her eyes picks one of eight drawings,
  *   by the nearest 45-degree sector outside a dead zone, and a new direction
  *   must hold 120 ms before her eyes switch (the overlay's GAZE_HOLD_S).
- * - Wave once on load; the thinking face while the core thinks; mouth shapes
- *   while it "speaks" (the same made-up level as the core: no audio here).
- *
- * The scroll zoom is CSS (.chibi-sprite reads --zoom): the source is 1536 px
- * tall, enough for the zoom it gets.
+ * - Wave once on load. After that she follows `cue`: the wave drawing, her
+ *   thinking face, or mouth shapes picked from the cue's loudness level (the
+ *   voice lines under her drawing set it from their clip's envelope).
  */
 
 type Rect = { src: string; x: number; y: number; w: number; h: number };
@@ -45,14 +42,17 @@ const pct = (r: Pick<Rect, 'x' | 'y' | 'w' | 'h'>) => ({
   height: `${(r.h / CH) * 100}%`,
 });
 
+/** What she is doing now; read every frame, so writing it needs no render. */
+export type Cue = { act: 'idle' | 'wave' | 'thinking' | 'speaking'; level: number };
+
 type Props = {
-  progress: RefObject<number>;
+  cue: RefObject<Cue>;
   /** Base image only: no blink, gaze, wave or talking (reduced motion). */
   still?: boolean;
   className?: string;
 };
 
-export function SpriteStage({ progress, still = false, className }: Props) {
+export function SpriteStage({ cue, still = false, className }: Props) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,9 +105,8 @@ export function SpriteStage({ progress, still = false, className }: Props) {
 
     const frame = () => {
       const t = performance.now() / 1000;
-      const ph = phases(progress.current ?? 0);
-      const b = beat(ph);
-      const waving = t - start < WAVE_S && ph.zoom < 0.05;
+      const c = cue.current ?? { act: 'idle', level: 0 };
+      const waving = t - start < WAVE_S || c.act === 'wave';
 
       // Blink, unless she is waving (the wave is a separate drawing).
       if (t > nextBlink + BLINK_S) nextBlink = t + 2 + Math.random() * 4;
@@ -123,9 +122,9 @@ export function SpriteStage({ progress, still = false, className }: Props) {
         gaze = pending;
       }
 
-      const lv = b === 'speaking' ? voiceLevel(t) : 0;
-      const mouth = b !== 'speaking' ? '' : lv > 0.62 ? 'mouth_3' : lv > 0.46 ? 'mouth_2' : lv > 0.34 ? 'mouth_1' : '';
-      const thinking = b === 'thinking';
+      const lv = c.act === 'speaking' ? c.level : 0;
+      const mouth = lv > 0.62 ? 'mouth_3' : lv > 0.4 ? 'mouth_2' : lv > 0.18 ? 'mouth_1' : '';
+      const thinking = c.act === 'thinking';
 
       show('wave', waving);
       show('base', !waving);
@@ -135,7 +134,7 @@ export function SpriteStage({ progress, still = false, className }: Props) {
       for (const k of ['mouth_1', 'mouth_2', 'mouth_3']) show(k, !waving && mouth === k);
       for (const g of M.gaze) show(`gaze_${g.name}`, !waving && !thinking && !blink && gaze === g.name);
 
-      raf = visible && ph.her > 0.001 ? requestAnimationFrame(frame) : 0;
+      raf = visible ? requestAnimationFrame(frame) : 0;
     };
 
     // Runs only while she is on screen; scrolling back (or into view) resumes it.
@@ -155,7 +154,7 @@ export function SpriteStage({ progress, still = false, className }: Props) {
       window.removeEventListener('scroll', wake);
       window.removeEventListener('pointermove', onMove);
     };
-  }, [progress, still]);
+  }, [cue, still]);
 
   const img = (layer: string, r: Rect, key = layer) => (
     // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser

@@ -42,7 +42,7 @@ export function NodePanel({ path, onPath }: Props) {
             <ol className="flex flex-wrap items-center gap-x-1.5">
               <li>
                 <button type="button" onClick={() => onPath([])}>
-                  Architecture
+                  All parts
                 </button>
               </li>
               {crumbs.map((c, i) => {
@@ -127,28 +127,36 @@ export function NodePanel({ path, onPath }: Props) {
           </ol>
         )}
 
-        {node.stats && node.stats.length > 0 && (
-          <div>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {node.stats.map((s) => (
-                <div key={s.label} className="chibi-stat rounded-lg px-3 py-2">
-                  <dt className="text-[11px] leading-tight text-[var(--fg-muted)]">{s.label}</dt>
-                  <dd className="mt-0.5 font-mono text-base text-[var(--chibi-cyan)]">{s.value}</dd>
+        {((node.stats && node.stats.length > 0) || (node.stack && node.stack.length > 0)) && (
+          <details className="chibi-tech">
+            <summary className="cursor-pointer font-mono text-[11px] tracking-[0.18em] text-[var(--fg-muted)] uppercase">
+              Technical details
+            </summary>
+            <div className="mt-3 space-y-3">
+              {node.stats && node.stats.length > 0 && (
+                <div>
+                  <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {node.stats.map((s) => (
+                      <div key={s.label} className="chibi-stat rounded-lg px-3 py-2">
+                        <dt className="text-[11px] leading-tight text-[var(--fg-muted)]">{s.label}</dt>
+                        <dd className="mt-0.5 font-mono text-base text-[var(--chibi-cyan)]">{s.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-[11px] text-[var(--fg-muted)]">{MEASURED_ON}</p>
                 </div>
-              ))}
-            </dl>
-            <p className="mt-2 text-[11px] text-[var(--fg-muted)]">{MEASURED_ON}</p>
-          </div>
-        )}
-
-        {node.stack && node.stack.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Stack">
-            {node.stack.map((s) => (
-              <li key={s} className="chibi-tag px-2 py-0.5 font-mono text-[11px]">
-                {s}
-              </li>
-            ))}
-          </ul>
+              )}
+              {node.stack && node.stack.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5" aria-label="Built with">
+                  {node.stack.map((s) => (
+                    <li key={s} className="chibi-tag px-2 py-0.5 font-mono text-[11px]">
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         )}
       </div>
     </aside>

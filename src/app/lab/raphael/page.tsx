@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { DeepDive } from '@/components/chibi/DeepDive';
 import { RaphaelExplorer } from '@/components/chibi/RaphaelExplorer';
+import { StudioGallery } from '@/components/chibi/StudioGallery';
 import { TwoLooks } from '@/components/chibi/TwoLooks';
 
 /**
@@ -8,7 +8,8 @@ import { TwoLooks } from '@/components/chibi/TwoLooks';
  *
  * Laid out like every Lab page (keeper, sobel): a "Lab" eyebrow, the title, a
  * plain intro, the hands-on part (her 2D drawing and 3D model), then short
- * prose, the architecture explorer, and the full detail in a <details>.
+ * prose and the architecture explorer, whose panel keeps the numbers in a
+ * closed "Technical details" section.
  *
  * Was the unlisted /chibi-agent until 2026-12-15, when it moved into The Lab
  * (a card on /lab, in the sitemap, indexed). /chibi-agent redirects here
@@ -99,24 +100,38 @@ export default function RaphaelLabPage() {
 
         <H id="how-h">How she&rsquo;s built</H>
         <P>
-          Each circle below is one part of her, with the thinking core in the
-          middle. Click a part to zoom in and read about it; some open up into
-          smaller parts. Press Esc or click empty space to step back out.
+          Each circle below is one part of her, with her brain in the middle.
+          Click a part to zoom in and read about it; some open up into smaller
+          parts, and the numbers sit under &ldquo;Technical details&rdquo;.
+          Press Esc or click empty space to step back out.
         </P>
       </section>
 
       <div className="mt-6">
         <RaphaelExplorer />
       </div>
-      <DeepDive />
+
+      <section className="max-w-2xl">
+        <H>Raphael Studio</H>
+        <P>
+          Changing how she looks, sounds or moves used to mean editing settings
+          files and restarting her. So I built a companion app, Raphael Studio,
+          that talks to her while she runs: every change shows up on her
+          straight away. Click a picture to see it full size.
+        </P>
+      </section>
+
+      <div className="mt-6">
+        <StudioGallery />
+      </div>
 
       <section className="max-w-2xl">
         <H>A note on her voice</H>
         <P>
-          Her voice is cloned from a character&rsquo;s original lines and is
-          for my own use on one machine only. It is never published, so this
-          page has no audio of her: the glowing core above only pretends to
-          speak.
+          Her own voice is cloned from a character&rsquo;s original lines and
+          is for my own use on one laptop only, so it is never published. The
+          lines you can play above use Kokoro instead: the standard voice she
+          switches to whenever her own voice can&rsquo;t run.
         </P>
       </section>
     </div>

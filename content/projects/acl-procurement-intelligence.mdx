@@ -1,6 +1,6 @@
 ---
 title: 'Procurement Intelligence for ACL Cables'
-summary: A procurement dashboard for ACL Cables tracking USD/LKR, LME copper and aluminium, flood and drought risk, and news scored by a FinBERT model retuned to read like a buyer. Team of five, demoed to ACL.
+summary: 'A dashboard for ACL Cables that tracks the costs and risks behind its raw material purchases: exchange rates, metal prices, flood risk and relevant news, with alerts the team sets itself. Team of five, presented to the company.'
 order: 9
 year: '2026'
 status: complete
@@ -58,17 +58,16 @@ team configures. The AI part is a signal to look into, and the UI says so.
 
 ## What it does
 
-**Collectors on a schedule.** Six jobs run inside the FastAPI process under **APScheduler**
-rather than on a separate queue. They fetch USD/LKR every 20 minutes, and copper and
-aluminium futures and weather for 13 locations every hour. News arrives every three hours,
-sentiment scoring runs every two, and the alert rules are checked every 15 minutes. Readings land in
-**TimescaleDB** hypertables, which is what made a year of backtesting come back in seconds.
+**Live data, gathered automatically.** The system collects the exchange rate several times
+an hour, and metal prices, weather for 13 locations, news and its own sentiment scores
+throughout the day. A year of history can be searched in seconds, which is what makes
+testing alert rules against the past practical.
 
 **Landed cost, not raw price.** A 2% fall in copper on the LME means nothing if the rupee
 fell 3% the same day. The alert engine and the calculator work on what an order would
 actually cost in rupees: tonnes × LME price × USD/LKR.
 
-**Weather that knows Sri Lanka.** Open-Meteo data for all nine provinces and four supplier
+**Weather that knows Sri Lanka.** Weather data for all nine provinces and four supplier
 ports becomes flood, drought and heatwave risk. The flood thresholds and the monsoon
 baseline had to be tuned for a tropical island. The defaults in most open-source tools
 assume European weather.
@@ -111,27 +110,34 @@ before they switch it on.
 **Climate reporting.** Weather events are also logged in a form that can be exported for
 **SLFRS S2** climate disclosures, which ACL has to start reporting against.
 
-## Teaching FinBERT to think like a buyer
+## Teaching the AI to think like a buyer
 
-**FinBERT** is trained to read the news the way an investor does. "Copper prices surge" is
-good news to an investor. To someone who has to buy copper next month, it is bad news. The
-first version simply flipped the label for metal topics. That broke on the cases that
-matter: a new mine opening is good for a buyer, and the flip turned it into bad news.
+We used **FinBERT**, an AI model that reads financial news and labels it as good or bad news.
+It was trained to read the news the way an investor does. "Copper prices surge" is good news
+to an investor. To someone who has to buy copper next month, it is bad news. Simply flipping
+the labels broke on the cases that matter: a new mine opening is good for a buyer, and the
+flip turned it into bad news.
 
-So we retrained the model's final layer on buyer-labelled examples: 200 hand-written edge
-cases across the five topics, plus real articles labelled from a buyer's point of view. The
-110M-parameter encoder stayed frozen and only the classifier trained, about 2,300 weights.
-With a few hundred examples, anything bigger would just memorise them.
+So we retrained the model on examples labelled from a buyer's point of view. It reached
+**58%** accuracy on examples it had not seen, against 51.5% for always guessing the most
+common answer. That is not a number to act on alone, which is exactly why the dashboard
+presents sentiment as a signal to look into rather than advice.
 
-It reached **58%**
-on a held-out set, against 51.5% for always guessing the most common label. That is not a
-number to act on alone, which is exactly why the dashboard presents sentiment as a signal
-rather than advice.
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+- **Data collection:** six jobs run inside the **FastAPI** process under **APScheduler**: USD/LKR every 20 minutes; copper and aluminium futures and weather for 13 locations hourly; news every three hours; sentiment scoring every two; alert rules every 15 minutes
+- **Storage:** **TimescaleDB** hypertables on PostgreSQL, which made a year of backtesting return in seconds
+- **Weather:** **Open-Meteo** data, with flood thresholds and the monsoon baseline tuned for a tropical island
+- **Sentiment model:** only the classifier layer of the 110M-parameter FinBERT encoder was retrained (about 2,300 weights), on 200 hand-written edge cases across five topics plus real articles labelled from a buyer's view. With a few hundred examples, anything larger would memorise them
+- **Deployment:** **Docker Compose** on a small VPS behind a **Cloudflare Tunnel**, with no ports open to the internet
+
+</details>
 
 ## Taking it to ACL
 
-We deployed the stack with **Docker Compose** on a small VPS behind a **Cloudflare Tunnel**,
-so no ports were open to the internet. We then walked ACL's Group CIO and their sales and
+We deployed the system on a small rented server, kept closed to direct internet access, and
+walked ACL's Group CIO and their sales and
 business development managers through the working system at the head office. They told us
 two things. They had no automated risk or procurement monitoring yet, and managing FX
 exposure on raw materials was the most pressing problem they had. That confirmed that the

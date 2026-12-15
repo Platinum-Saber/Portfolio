@@ -1,6 +1,6 @@
 ---
 title: Real-Time Market Data Systems
-summary: Six-month internship at GTN Technologies building Java and Spring Boot services on Kafka and Redis that keep live market data accurate, including a running average trade price for thousands of stocks.
+summary: 'A six-month internship at GTN Technologies, building the backend systems that keep live stock prices accurate for a global trading platform, including a real-time average trade price for thousands of stocks.'
 order: 8
 year: 'Nov 2025 - May 2026'
 status: complete
@@ -35,38 +35,58 @@ architecture details stay with the company.
 
 ## A testing tool for live price feeds
 
-Trading apps receive prices over a long-lived WebSocket connection rather than by
-refreshing a page. I built a full-stack tool - **Spring Boot** backend, **React** frontend - for QA engineers
-and developers. It runs structured checks against that connection:
-logging in, subscribing to instruments, and confirming every message type arrives in the
-right shape.
+Trading apps receive prices over a connection that stays open, rather than by refreshing a
+page. I built a web tool for testers and developers that runs structured checks against
+that connection: it logs in, subscribes to prices and confirms that every kind of message
+arrives in the right form.
 
-- Test runs are **queued per user**, so several people can use it at once without
+- Each user's test runs are **queued**, so several people can use it at once without
   interfering with each other
-- Scenarios are described in **YAML profiles** instead of being hard-coded
-- Results are archived to **AWS S3**, so past runs can be reviewed later
-- Market-hours aware - it knows whether an exchange is open before judging its data
+- Test scenarios are written in simple **configuration files** instead of being built into
+  the code
+- Results are **archived** to cloud storage, so past runs can be reviewed later
+- It knows whether an exchange is open before judging its data
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+Built with a **Spring Boot** (Java) backend and a **React** frontend. The connection under test is a **WebSocket**; scenarios are **YAML** profiles; results are archived to **AWS S3**.
+
+</details>
 
 ## One set of data-quality rules, shared
 
 Several internal monitoring dashboards each needed to answer the same questions: *is this
-exchange open right now, and has this price gone stale?* I extracted that logic into a reusable **Java / Spring Boot library** covering exchange
-calendars, market hours and staleness detection, then integrated it into two of those
-dashboards.
+exchange open right now, and has this price stopped updating?* I moved that logic into one
+shared **Java library**, covering exchange calendars, trading hours and stale-price
+detection, and connected it to two of those dashboards.
 
-Before switching one over, I ran the old and new versions side by side on live market data
-and compared their verdicts. Along the way the dashboards gained a live market-status view,
-**JWT**-secured login with **Spring Security**, online editing of validation rules, and a
-history of past checks. That work also meant upgrading Java and Spring Boot versions and
-clearing dependency security warnings.
+Before switching each one over, I ran the old and new versions side by side on live market
+data and compared their results. Along the way the dashboards gained a live market-status
+view, secure login, online editing of validation rules and a history of past checks.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+The library is a **Spring Boot** library. Login uses **JWT** tokens with **Spring Security**. The work also included upgrading Java and Spring Boot versions and clearing dependency security warnings.
+
+</details>
 
 ## Live trading statistics at scale
 
-The largest project was a service that maintains a **running average trade price** for
-thousands of stocks at once. It is weighted by how many shares changed hands and updated
-the moment each trade happens - in trading this is called VWAP, the volume-weighted
-average price. It needs to be fast and exactly
-right, because other systems quote it directly.
+The largest project was a service that keeps a **running average trade price** for thousands
+of stocks at once, weighted by how many shares changed hands and updated the moment each
+trade happens. In trading this is called VWAP, the volume-weighted average price. Other
+systems quote it directly, so it has to be fast and exactly right.
+
+I benchmarked several designs on the busiest stocks and let the results choose the
+approach, connected the service to the existing data platform, and built tools that checked
+its output stock by stock against the system it was replacing. The few mismatches were
+traced to their cause before handover, along with full documentation and an operations
+guide.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
 
 - Prototyped the calculation inside **Redis** using **Lua** scripts, which run atomically
   and so avoid race conditions between concurrent trades
@@ -80,13 +100,15 @@ right, because other systems quote it directly.
 - Handed over with an architecture document, an interface spec, an operations runbook and a
   deployment verification script
 
-## Smaller pieces
+### Smaller pieces
 
 - Hardened a **Bash** deployment check that catches broken or duplicate packages before they
   reach a server
 - Analysed message timing logs with **Python**, **pandas** and **matplotlib** in Jupyter
 - Local environments in **Docker**; everything shipped through **GitLab** merge requests,
   code review and peer testing on QA servers
+
+</details>
 
 ## What I took from it
 

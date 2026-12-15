@@ -1,6 +1,6 @@
 ---
 title: Autonomous Drone Platform
-summary: A vision-guided quadrotor for GPS-denied flight, built around a Jetson Orin Nano and an Orbbec Gemini 336 depth camera on a laser-cut carbon fibre airframe. Final year project, in progress.
+summary: 'A drone that flies itself indoors, where GPS does not work, by sensing its surroundings with a depth camera and making decisions on an onboard computer. My final-year project, in progress.'
 order: 1
 year: '2026'
 status: in-progress
@@ -14,44 +14,55 @@ stack:
 
 ## The problem
 
-Autonomous flight in cluttered, GPS-denied spaces only works when the whole stack does. It
-needs a depth sensor that returns usable geometry indoors, and enough onboard compute to
-close the perception loop without a ground station. It also needs an airframe stiff enough
-that vibration doesn't destroy the state estimate.
+Most drones rely on GPS to know where they are. Indoors, in warehouses, tunnels or damaged
+buildings, there is no GPS signal, so a drone has to work out its position and avoid
+obstacles from what it can see.
 
-This is my final year project - building that platform end to end rather than buying it.
+That takes three things working together: a camera that measures distance as well as
+colour, a computer powerful enough to make sense of it on board, and a frame stiff enough
+that vibration does not confuse the sensors. My final-year project is building that platform
+end to end rather than buying one.
 
 ## Approach
 
-I took the Stanford MSL **TrajBridge** drone as the hardware reference design and worked
-outward from the compute and sensing I already had.
+**Sensing and thinking on board.** An **Orbbec Gemini 336** depth camera, which measures how
+far away every point in view is, feeds an **NVIDIA Jetson Orin Nano**, a compact computer
+built for AI workloads. Everything the drone needs to fly runs on the drone itself, so it
+does not depend on a radio link to a ground station to stay in the air.
 
-**Perception and compute.** An **Orbbec Gemini 336** depth camera paired with an
-**NVIDIA Jetson Orin Nano** for onboard inference. The Orin Nano is the pivot of the design. It can run depth processing and a navigation
-policy onboard, so the aircraft doesn't depend on a radio link to stay alive.
+**A frame chosen by the numbers.** I first planned a 3D-printed frame, but the calculations
+showed it would be both **heavier and weaker** than carbon fibre for the stiffness required.
+The main structure is now **laser-cut carbon fibre**, with 3D printing kept for parts where
+shape matters more than strength, such as the propeller guards and sensor mounts.
 
-**Airframe.** I originally planned a 3D-printed frame and abandoned it after working the
-numbers: for the stiffness required it came out both **too heavy and too weak** compared to
-carbon fibre. The design moved to **laser-cut carbon fibre sheet** for the primary
-structure, keeping 3D printing for non-structural parts - the **Nylon 12 prop ducts**,
-mounts and sensor brackets - where its geometric freedom actually pays for itself.
+**Propulsion** is sized to the weight that the frame and the onboard computer add.
 
-**Propulsion.** Four **2205 motors** on 5 in three-blade props inside the ducts, on a
-222 mm diagonal, sized against the mass budget the carbon frame and the Orin Nano impose.
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+- **Reference design:** the Stanford MSL **TrajBridge** drone, adapted to the compute and
+  sensing I already had
+- **Compute:** Jetson Orin Nano running **ROS 2** (a standard framework for robot software),
+  with depth processing and the navigation policy on board
+- **Propulsion:** four **2205 motors** on 5-inch three-blade propellers inside **Nylon 12**
+  ducts, on a 222 mm diagonal
+- **Structure:** laser-cut carbon fibre sheet; 3D-printed ducts, mounts and sensor brackets
+
+</details>
 
 ## Explore the airframe
 
-I built an [interactive schematic of this aircraft](/lab) - orbit it, and select any
-component to see its specs, what it's wired to, and whether it actually exists yet. The
-geometry is the aircraft's own CAD, and each marker sits on the part it names.
+I built an [interactive model of this aircraft](/lab). Rotate it and select any component to
+see its specifications, what it connects to and whether it has been built yet. The geometry
+comes from the aircraft's own CAD model.
 
 ## Where it stands
 
-In progress. The full airframe is modelled in CAD, and the compute and sensing selection
-is settled; the current work is sourcing propulsion and integration.
+In progress. The full airframe is designed in CAD, and the computer and camera are chosen.
+The current work is sourcing the motors and bringing the system together.
 
 ## What I took from it
 
-The frame decision was the useful lesson. The 3D-printed version was the obvious path, and the analysis said no. Convenient
-manufacturing is not the same as appropriate manufacturing, and on an airframe the mass
-budget arbitrates every argument.
+The frame decision was the most useful lesson. 3D printing was the obvious choice, and the
+analysis ruled it out. The most convenient way to make a part is not always the right one,
+and on an aircraft, weight decides almost everything.

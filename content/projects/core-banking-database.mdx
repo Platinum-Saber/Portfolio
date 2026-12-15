@@ -1,6 +1,6 @@
 ---
 title: 'Core Banking System: Database First'
-summary: A core banking proof of concept where the rules live in MySQL - 25 tables, stored procedures, triggers and scheduled events - with a React and Express app on top. Third-semester project, team of five.
+summary: 'A banking system where the database itself enforces the rules: money cannot move without a matching record, and loans follow the bank''s policies automatically. Third-semester project, team of five.'
 order: 10
 year: '2024'
 status: complete
@@ -35,16 +35,11 @@ The rules came with the brief:
   with a fixed deposit and only up to 60% of it
 - Managers need reports on branch transactions and late loan payments
 
-## The schema
+## The design
 
-Twenty-five tables, grouped around accounts, users, transactions and loans. Customers are
-either **individuals** or **organisations**, and both inherit from a shared `customer`
-table. Accounts work the same way: a `savings_account` or `checking_account` row extends a
-base `account`, so balances, branches and status sit in one place and each account type
-only carries what is specific to it.
-
-Every money movement is a row in `transaction`, with a
-`deposit`, `withdrawal` or `transfer` row recording the branch or the beneficiary.
+The database has **25 tables**, grouped around accounts, customers and staff, transactions
+and loans. Shared details live in one place: individual and business customers share a
+common customer record, and every type of account builds on one base account.
 
 <figure>
   <img
@@ -60,7 +55,35 @@ Every money movement is a row in `transaction`, with a
   <figcaption>The final ERD: loans, accounts, users and transactions, joined through the base account table.</figcaption>
 </figure>
 
-## Rules in the database, not the app
+The main idea is that **the database enforces the bank's rules on its own**, rather than
+trusting the app to get them right:
+
+- **Money only moves in one safe step.** A transfer checks both accounts, debits one,
+  credits the other and records both sides together. If anything fails, nothing changes, so
+  a half-finished transfer cannot happen.
+- **Loans follow the bank's policies automatically.** Interest rates, the 60% limit on online
+  loans, manager approval, repayment schedules and late-payment penalties are all handled
+  inside the database.
+- **Routine work runs on a timer.** Interest payments and overdue checks run on schedule
+  without a separate server.
+- **Reports are ready-made.** Managers see branch transactions and late loan payments
+  through prepared views.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+### The schema
+
+Twenty-five tables, grouped around accounts, users, transactions and loans. Customers are
+either **individuals** or **organisations**, and both inherit from a shared `customer`
+table. Accounts work the same way: a `savings_account` or `checking_account` row extends a
+base `account`, so balances, branches and status sit in one place and each account type
+only carries what is specific to it.
+
+Every money movement is a row in `transaction`, with a
+`deposit`, `withdrawal` or `transfer` row recording the branch or the beneficiary.
+
+### Rules in the database, not the app
 
 The point of the course was to make the database guarantee correctness on its own, so the
 Express server only calls it.
@@ -87,11 +110,13 @@ the lookups the app makes constantly: account numbers, customer NIC and licence 
 user email and transaction dates. Triggers keep an audit log whenever customer details
 change.
 
-## The app on top
+### Login
 
-A **React** and **Material UI** front end talks to an **Express** API. Login uses bcrypt
-password hashes, short-lived **JWT** access tokens and refresh tokens stored in the
-database.
+A **React** and **Material UI** front end talks to an **Express** API. Login uses bcrypt password hashes, short-lived **JWT** access tokens and refresh tokens stored in the database.
+
+</details>
+
+## The app on top
 
 The user's role decides which app they get. Customers see their accounts,
 history, transfers and loans. Employees open accounts and register customers. Managers also
@@ -135,6 +160,6 @@ happen inside a procedure that wraps the debit, credit and log in one transactio
 half-finished transfer cannot happen, whatever the app does.
 
 Looking back, the next step
-would be row locks (`SELECT ... FOR UPDATE`) on the balance checks. Without them, two
+would be locking an account's balance while it is checked (`SELECT ... FOR UPDATE`). Without them, two
 withdrawals arriving at the same moment could both pass the check before either one
 updates the balance.

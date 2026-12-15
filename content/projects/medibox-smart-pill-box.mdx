@@ -1,6 +1,6 @@
 ---
 title: 'MediBox: A Smart Medicine Box'
-summary: An ESP32 pill box that sets its clock from the internet, rings two dose alarms with a snooze, and warns when a DHT22 sensor sees storage temperature or humidity go out of range.
+summary: 'A smart pill box that reminds you to take your medicine on time and warns you if it is being stored somewhere too hot or too humid.'
 order: 11
 year: '2025'
 status: complete
@@ -20,32 +20,35 @@ stack:
 
 ## The idea
 
-A pill box that remembers doses for you is only useful if it is right about the time. A
-microcontroller has no idea what time it is when you switch it on. **MediBox** gets that from
-the internet, keeps two alarms, and, because a lot of medicine is fussier about storage than
-people realise, also watches the conditions inside the box.
+A pill box that reminds you about doses is only useful if it knows the correct time, and a
+small electronic board has no clock of its own when it is switched on. **MediBox** sets its
+clock from the internet, keeps two dose alarms and, because many medicines are sensitive to
+how they are stored, also monitors the temperature and humidity inside the box.
 
 ## What it does
 
-**Knows the time without being told.** On boot it joins Wi-Fi and asks an **NTP** server,
-then stays on that reference. The time zone is set on the device itself, in **half-hour
-steps** - an offset in whole hours would exclude Sri Lanka, which sits at UTC+5:30, along
-with India, Iran and parts of Australia.
+**Sets its own clock.** When switched on, it connects to Wi-Fi and gets the exact time from
+an internet time server. The time zone can be set in half-hour steps, which matters because
+Sri Lanka (UTC+5:30), India and several other countries are not a whole number of hours
+from UTC.
 
-**Rings, and takes no for an answer twice.** Two alarms, each with its own hour and minute.
-When one fires, an LED lights and the buzzer plays a rising eight-note melody rather than a
-flat beep, so it reads as a reminder and not a fault. **OK** dismisses it; **Cancel**
-snoozes for five minutes, rolling the hour over correctly when the snooze crosses the top of
-one.
+**Two alarms, with snooze.** Each alarm has its own time. When one goes off, a light comes
+on and the buzzer plays a short rising tune, so it sounds like a reminder rather than a
+fault. **OK** dismisses it; **Cancel** snoozes it for five minutes.
 
-**Watches the storage conditions.** A **DHT22** reads temperature and humidity, and the box
-warns when either leaves the band medicine wants - the display names which one, and the LED
-comes on.
+**Watches the storage conditions.** A sensor reads temperature and humidity, and the box
+warns when either leaves the safe range for medicine, showing which one on screen.
 
-**Fits on four buttons.** A menu on a small **OLED**, driven by OK, Cancel, Up and Down,
-handles everything: the time, both alarms, reviewing or deleting them, and the time zone. No app, no phone, nothing to pair.
+**Four buttons, no app.** A small screen and four buttons handle everything: the time, both
+alarms and the time zone. There is no phone app and nothing to pair.
 
-## How it is built
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+- **Hardware:** an **ESP32** microcontroller, **DHT22** temperature and humidity sensor,
+  **SSD1306** OLED screen, buzzer, LEDs and four buttons
+- **Time:** **NTP** (network time protocol) on boot, with a time-zone offset in half-hour
+  steps; the snooze rolls over the hour correctly
 
 **C++ on an ESP32**, split into modules with their own headers rather than one long sketch:
 time, alarms, sensor, display, buttons and Wi-Fi each own their file, which is what makes a
@@ -55,3 +58,5 @@ Built with **PlatformIO**, and developed against a **Wokwi** simulation of the w
 breadboard, OLED, buzzer, buttons, LEDs and all - checked into the repo as `diagram.json`.
 Being able to run the firmware before the hardware existed, and to hand someone else a
 circuit that boots in their browser, is worth the small effort of keeping that file honest.
+
+</details>

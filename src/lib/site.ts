@@ -9,7 +9,7 @@ export const site = {
   title: 'Sansika Waduge',
   tagline: 'Embedded systems and robotics engineer',
   description:
-    'Embedded systems engineer at the University of Moratuwa. FPGA design in Verilog and VHDL, ESP32 and Raspberry Pi firmware, and autonomous robots on ROS 2 and Jetson.',
+    'Embedded systems and robotics engineer at the University of Moratuwa. I build drones, robots and the electronics inside them, and the software that helps them see and decide.',
   location: 'Colombo, Sri Lanka',
   // Console card fields - Phase 8.2. A field with no value renders no row at
   // all, so anything unknown stays null rather than becoming a plausible guess.
@@ -20,7 +20,7 @@ export const site = {
   education: 'BSc Eng, Computer Science & Engineering · Univ. of Moratuwa',
   // Delete this the day it stops being true. A stale availability line is
   // worse than none.
-  availability: 'Open to graduate roles and internships',
+  availability: 'Graduate roles and internships',
   // The professional address, and the one printed on the CV. The personal
   // address (sansikasuhan5@) is deliberately not on the site: one public
   // contact point, and it matches the document a recruiter is holding.

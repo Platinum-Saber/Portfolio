@@ -1,6 +1,6 @@
 ---
 title: 4-Bit Nano Processor
-summary: A 4-bit processor in VHDL on a Basys 3 FPGA - register file, ALU, program counter, decoder and 7-segment driver, each verified by its own testbench - plus an extended second revision.
+summary: 'A simple computer processor designed from the logic up and running on an FPGA, a chip whose circuits can be configured with code. Every part was tested on its own before assembly.'
 order: 6
 year: '2025'
 status: complete
@@ -12,31 +12,31 @@ stack: ['VHDL', 'Vivado', 'Basys 3', 'Artix-7 FPGA']
 
 ## The problem
 
-Build a processor. Not simulate one, not describe one on paper - synthesise it onto an
-FPGA and watch it execute a program.
+The goal was to build a working processor: not simulate one or sketch it on paper, but turn
+it into real circuitry on an **FPGA** (a chip whose logic can be reconfigured with code) and
+watch it run a program.
 
-Built for Computer Organization and Digital Design coursework at the University of
-Moratuwa, as Group 34.
+Coursework for Computer Organization and Digital Design at the University of Moratuwa, as
+Group 34.
 
 ## What's in it
 
-A complete **4-bit architecture** in VHDL, assembled from components built and verified
-individually:
+A complete **4-bit processor**, written in **VHDL** (a language for describing hardware) and
+assembled from parts that were each designed and tested separately:
 
-- **Register file** - 8 registers of addressable data storage
-- **ALU** - arithmetic and control operations
-- **Program counter** with the control logic for sequential and branching execution
-- **Instruction decoder**
-- **7-segment display driver** to get results off the board and in front of a human
+- **Register file:** eight small storage slots for the numbers being worked on
+- **Arithmetic unit (ALU):** does the calculations and comparisons
+- **Program counter and control logic:** track which instruction runs next, including jumps
+- **Instruction decoder:** turns each instruction into signals for the rest of the chip
+- **Display driver:** shows results on the board's 7-segment display
 
-The repository contains two versions: the **base processor** meeting the original
-specification, and a **modified processor** extending it. Both ship with Vivado project
-files, testbenches per component, and bitstreams for the Basys 3.
+There are two versions: the **base processor**, which meets the original specification, and
+an **extended processor** that builds on it. Both include the Vivado project files, a test
+for every component and files ready to load onto a Basys 3 board.
 
 ## What I took from it
 
-Testbenches per component, before integration. When a processor doesn't work, the failure
-surfaces as "the number on the display is wrong" - which tells you nothing about which of a
-dozen interacting modules lied. Verifying each block against its own testbench first turns
-an unbounded debugging problem into a bounded one. It's the lesson that transferred most
-directly to every hardware project since.
+Test each part before connecting them. When a processor fails, the symptom is a wrong number
+on the display, which says nothing about which of a dozen parts caused it. Testing each
+block on its own first turns an open-ended search into a short one. It is the habit that
+carried over most directly to every hardware project since.

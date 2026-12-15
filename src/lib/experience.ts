@@ -34,15 +34,15 @@ export const EXPERIENCE: Experience[] = [
     work: [
       {
         title: 'Testing tool for live price feeds',
-        body: 'A full-stack web app that lets QA engineers and developers run scripted checks against the real-time price connection client apps use - logging in, subscribing, and confirming each kind of message arrives correctly. Test runs are queued per user, configured from YAML profiles and archived to cloud storage for later review.',
+        body: 'A web app that lets testers and developers run scripted checks against the live price connection that trading apps use: it logs in, subscribes to prices and confirms each kind of message arrives correctly. Each user\'s test runs are queued, set up from simple configuration files and archived to cloud storage for later review.',
       },
       {
         title: 'Shared data-quality library and monitoring dashboards',
-        body: 'A reusable Java library that decides whether market data is healthy - which exchanges should be open right now, and which prices have gone stale - packaged so several monitoring tools could share one set of rules instead of each keeping its own. Integrated it into two dashboards, adding live market status, secured login and a history of past checks.',
+        body: 'A shared Java library that decides whether market data is healthy: which exchanges should be open right now, and which prices have stopped updating. Several monitoring tools now share one set of rules instead of each keeping its own. I connected it to two dashboards and added live market status, secure login and a history of past checks.',
       },
       {
         title: 'Real-time trading statistics service',
-        body: 'A backend service that keeps a running average trade price for thousands of stocks, updated the moment each trade happens. Benchmarked competing designs on the most-traded symbols before choosing one, connected it to the existing data platform over a message queue, and built the tooling that checked its output figure-for-figure against the system it was replacing.',
+        body: 'A service that keeps a running average trade price for thousands of stocks, updated the moment each trade happens. I benchmarked several designs on the busiest stocks before choosing one, connected it to the existing data platform, and built tools that checked its results figure by figure against the system it replaced.',
       },
     ],
     stack: [

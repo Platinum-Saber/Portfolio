@@ -1,6 +1,6 @@
 ---
 title: 'RoboKeeper: A Goalkeeper Robot'
-summary: A depth camera spots an incoming shot, an Extended Kalman Filter predicts where it will cross the goal line, and a servo swings the keeper there. Team build for IESL Techno 2025.
+summary: 'A goalkeeper robot that watches a shot with a depth camera, predicts where the ball will cross the goal line and swings the keeper there in time. A team build for IESL Techno 2025.'
 order: 4
 year: '2025'
 status: complete
@@ -31,8 +31,25 @@ with L. G. L. Kavinda and A. Disanayake.
 
 ## How it works
 
-A keeper figure is mounted on the shaft of a servo, so it swings about a horizontal axis
-to cover the goal. Everything else is a pipeline of **ROS 2 Jazzy** nodes:
+A keeper figure is mounted on a motor that swings it across the goal. The system works in
+four steps:
+
+1. **See the ball.** A depth camera above the goal, looking out at the kicker, measures both
+   where the ball is in the picture and how far away it is, which gives its position in 3D.
+   An AI model trained to recognise the ball finds it in each frame.
+2. **Take two readings.** Instead of tracking the ball the whole way, the system records it as
+   it passes two set distances from the goal. Two good readings are enough, and far quicker
+   to process.
+3. **Predict the rest.** A prediction method called a **Kalman filter** works out the ball's
+   speed and direction, allows for gravity so it predicts a curve rather than a straight
+   line, and calculates where the ball will cross the goal line.
+4. **Move the keeper.** That point becomes an angle, which a small microcontroller turns into
+   motor movement.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+The software runs as a set of **ROS 2 Jazzy** nodes (ROS is a standard framework for robot software):
 
 ```
 Astra Pro  colour + depth
@@ -65,6 +82,8 @@ into a keeper angle, and publishes it.
 **Moving the keeper.** A servo-driver node sends that angle over USB serial to an **ESP32**,
 which drives the servo. Every prediction is also logged to CSV and plotted, for tuning the
 filter.
+
+</details>
 
 ## At Techno 2025
 
@@ -100,28 +119,35 @@ filter.
 
 ## My part
 
-I brought the camera up. The **Astra Pro** is an older model that the current Orbbec ROS 2
-driver only half supports. Getting it working on ROS 2 Jazzy and Ubuntu 24.04 took some
-digging:
+I got the camera working. The **Orbbec Astra Pro** is an older model that current software
+only partly supports, and getting it running on the team's setup took several fixes. I
+documented them as the team's setup guide and packaged the whole start-up into a single
+command.
+
+I also wrote the first ball detector. It found the red ball by its colour, combined that
+with the depth image to report the ball's 3D position, and showed a debug view of what it
+saw. It served as the baseline until the AI detector replaced it.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+Bringing up the Astra Pro on ROS 2 Jazzy and Ubuntu 24.04 needed:
 
 - The right driver branch
 - Running it as a USB 2.0 device
 - A depth format (`Y11`) the defaults don't expect
 - Frame sync switched off, because the model doesn't support it
 - A fix for camera-info messages that publish `NaN`s
- I wrote that up as the team's
-setup guide and packaged it as a one-command bring-up launch.
 
-On top of that I wrote the first **red-ball detector**: HSV thresholding on the colour
-image, synchronised with the depth image to publish the ball's 3D position and distance,
-with a debug view showing what it saw. It was the baseline the later YOLO detector
-replaced.
+The first detector used **HSV colour thresholding** on the colour image, synchronised with the depth image.
+
+</details>
 
 ## Take the shot yourself
 
 I built [an interactive simulation of the interception problem](/lab/keeper) - a ball, two
 camera sightings, and a servo with milliseconds to move. Aim it, then switch the keeper
-between the **Kalman filter** and a **straight line through the two points** and take the
+between the **Kalman filter** (the prediction method the robot uses) and a **straight line through the two points** and take the
 same shot again.
 
 The straight line is the one worth trying. It is not a strawman: two points really do define
@@ -137,6 +163,6 @@ cannot finish its swing - a right answer that arrives too late is still a goal.
 
 ## What I took from it
 
-A prediction problem hides inside most "just react to it" robotics problems. The keeper
-never catches up with the ball; it gets there first. And the unglamorous part - making a
-camera produce trustworthy depth at all - is what everything else stood on.
+Many robotics problems that look like "react quickly" are really prediction problems. The
+keeper never catches up with the ball; it gets there first. And the unglamorous work of
+making the camera give reliable distance readings is what everything else depended on.

@@ -30,8 +30,8 @@ export default function AboutPage() {
       */}
       <div className="mt-6 max-w-2xl">
         <ConsoleCard
-          title="Operator"
-          meta="Full dossier"
+          title="Profile"
+          meta="In full"
           portrait={<Portrait size={128} />}
         >
           {[...IDENTITY, ...SUMMARY, ...EXTENDED].map((field) => (
@@ -48,31 +48,35 @@ export default function AboutPage() {
       >
         <p>
           I&apos;m {site.fullName}, a Computer Science and Engineering
-          undergraduate at the University of Moratuwa specializing in Integrated
-          Computer Engineering. I&apos;m interested in building systems end to
-          end, from embedded hardware and firmware to robotics, backend
-          services, and user-facing applications.
+          undergraduate at the University of Moratuwa, specialising in
+          Integrated Computer Engineering. I enjoy building systems end to end:
+          the electronics, the code that runs on them, and the software people
+          use to work with them.
         </p>
         <p>
-          My hardware work includes a 4-bit processor and real-time Sobel edge
-          detector on FPGA, plus ESP32 and Raspberry Pi systems for IoT and
-          robotics. In ASCILAM, two LiDAR scouts use micro-ROS to stream data to
-          a Raspberry Pi coordinator; my current final-year project puts an Orin
-          Nano and depth camera at the centre of an autonomous drone.
+          Most of my work is in hardware and robotics. I have designed a small
+          processor and a live video edge detector on FPGAs (chips whose
+          circuits are configured with code), and built several connected
+          devices around ESP32 and Raspberry Pi boards. In ASCILAM, two small
+          robots with laser scanners map a space together and share what they
+          see with a central computer. My final-year project is a drone that
+          flies itself, using a depth camera and an onboard NVIDIA Jetson
+          computer.
         </p>
         <p>
-          I also write production software. For six months I was an intern
-          software engineer at GTN Technologies, building Java and Spring Boot
-          services on Kafka and Redis that keep live market data accurate for a
-          global trading platform. It taught me to measure before optimising and
-          to distrust my instincts about where time actually goes.
+          I also write production software. During a six-month internship at
+          GTN Technologies, I built Java services that keep live market data
+          accurate for a global trading platform. The lasting lesson was to
+          measure before optimising, because the slow part is rarely where
+          instinct says it is.
         </p>
         <p>
-          My coursework spans embedded systems, robotics, machine learning, HCI
-          and software engineering. Alongside systems engineering, I&apos;ve
-          built Flutter mobile apps, React/Express web systems, and data/AI
-          tools with FastAPI, FinBERT and TimescaleDB. Outside it I spend time
-          on computer graphics, computer vision and CTF-style security problems.
+          My coursework covers embedded systems, robotics, machine learning,
+          user interface design and software engineering. I have also built
+          mobile apps, web applications and data and AI tools, including a
+          risk dashboard for a listed manufacturer. Outside coursework, I enjoy
+          computer graphics, computer vision and capture-the-flag security
+          challenges.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 ---
 title: Real-Time Sobel Edge Detection on FPGA
-summary: A camera-to-VGA edge detection pipeline in Verilog on a Basys 3, with a streaming Sobel core that outputs one pixel per clock at 640×480, verified bit-exact against a NumPy model.
+summary: 'A circuit on an FPGA chip that outlines the edges of objects in live camera video, processing each pixel the moment it arrives. Tested against a reference model on every pixel.'
 order: 3
 year: '2026'
 status: complete
@@ -22,17 +22,42 @@ stack:
 
 ## The problem
 
-Sobel edge detection is trivial in software and interesting in hardware. On an FPGA you
-can't just index into an image - the pixels arrive as a stream, one per clock, and you need
-a 3×3 neighbourhood. The whole design problem is buffering exactly enough of the past to
-compute the present, and doing it fast enough to keep up with the camera without ever
-falling behind the display.
+Edge detection finds the outlines of objects in an image, and it is a common first step in
+computer vision. In software it is easy, because the whole picture sits in memory. On an
+**FPGA** (a chip whose circuits are configured with code) it is a different problem: the
+pixels arrive one at a time, millions per second, and each result depends on the pixels
+around it. The design has to remember just enough of the recent image to compute each
+result, and keep pace with the camera without ever falling behind the screen.
 
-A two-person group project for **CS4363 (Hardware Description Languages)** at the University
-of Moratuwa, built with T.I.U. Gunasekara. Tested on the board with a live OV7670 feed as
-well as the built-in test pattern.
+A two-person project for **CS4363 (Hardware Description Languages)** at the University of
+Moratuwa, built with T.I.U. Gunasekara and tested on the board with a live camera.
 
 ## What it does
+
+A small camera plugged into a **Basys 3** FPGA board sends live video through a chain of
+circuits written in **Verilog** (a language for describing hardware). The result appears on
+a VGA monitor at 60 frames per second.
+
+- Switches choose between the plain camera image and the edge outline
+- Two buttons adjust how strong an edge must be to show
+- A built-in test pattern shows moving video even with no camera attached
+
+## Results
+
+- **Keeps up with the camera:** one finished pixel every clock cycle, three cycles after it
+  arrives
+- **Small:** about 3% of the chip's logic; the edge-detection core itself needs only two
+  small memory blocks
+- **Verified:** every stage was tested on its own, and the full pipeline matches a Python
+  reference model on **all 76,800 pixels** of a test image
+
+The idea and the camera setup approach come from Angelo Jacobo's Sobel design for a
+different board. This is a re-implementation for a different architecture, not a port.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+### How the pipeline works
 
 An **OV7670** camera on the Basys 3's PMOD headers feeds a pipeline written entirely in
 **Verilog** on a **Xilinx Artix-7** (`xc7a35t`), with live **VGA** output at 640×480, 60 Hz.
@@ -53,7 +78,7 @@ OV7670 → SCCB config → capture
 - Switches choose between the raw feed, a binary edge map and the raw gradient magnitude;
   two buttons move the threshold live, and the LEDs show its value
 
-## The convolution never waits for a frame
+### The convolution never waits for a frame
 
 The core of the design is a pair of **Block RAM line buffers** holding the previous two
 image rows. As each new pixel arrives, the buffers and a set of shift registers present a
@@ -69,7 +94,7 @@ registered, so a buffer of length N delays by N + 1 clocks; the window therefore
 `IMG_W − 1`. Off by one, and the edge map looks _almost_ right - which is exactly why a
 testbench checks every one of the nine taps instead of eyeballing a picture.
 
-## Three clocks that don't agree
+### Three clocks that don't agree
 
 The board's 100 MHz oscillator drives an MMCM (the FPGA's clock manager) for a 25 MHz pixel clock; the camera returns
 its own 12.5 MHz pixel clock. Those never line up, so the only crossings are two dual-clock
@@ -82,7 +107,7 @@ it is the wrong half of a clock-capable pair, so Vivado refuses to place the des
 an explicit routing exception. That exception has to live in an implementation-only
 constraints file, because the net it names does not exist until synthesis creates it.
 
-## Runs without a camera
+### Runs without a camera
 
 A built-in **test-pattern generator** feeds the pipeline at exactly the point the camera
 would, so a freshly programmed board shows live video with nothing plugged in. The card has
@@ -90,7 +115,7 @@ one of everything the operator has to handle: a gentle gradient that should stay
 threshold, a large rectangle, a bouncing circle that proves the picture is live, a
 checkerboard and a diagonal bar. An optional build bakes a photograph into Block RAM instead.
 
-## Verification
+### Verification
 
 The design is verified bottom-up, so a failure points at one module rather than "the
 picture looks wrong". **Nine testbenches**, all passing:
@@ -110,7 +135,7 @@ picture looks wrong". **Nine testbenches**, all passing:
 The whole suite also runs under open-source tools - Icarus Verilog plus Python - in one
 command, with no Vivado licence needed.
 
-## Results
+### Resource use
 
 Post-implementation, camera-free build:
 
@@ -124,7 +149,7 @@ domains. **The convolution's entire working memory is two small RAM tiles.** Eve
 figure understates the pipeline: every one of the ten worst timing paths sits in the test
 card's circle-drawing logic, not in the image processing.
 
-## Starting point
+### Starting point
 
 The idea and the OV7670 register approach come from Angelo Jacobo's ULX3S Sobel design, but
 this is a re-implementation for a different architecture rather than a port:
@@ -135,18 +160,15 @@ this is a re-implementation for a different architecture rather than a port:
 - A single streaming pipeline instead of a split-kernel state machine
 - A full testbench suite, where the reference had hardware testing only
 
-## The same operator, on a GPU
+</details>
 
-I've since built [the same 3×3 convolution as a WebGL2 fragment shader](/lab/sobel) - it
-runs live on your camera, in the browser, no server involved. Worth clicking, because the
-comparison is the point.
+## The same idea, on a graphics card
 
-Almost nothing carries over. On the FPGA there is no image: pixels arrive one per clock and
-a 3×3 neighbourhood only exists because block RAM is holding the previous two rows. That
-line buffer, plus reconciling the clock domains around it, _is_ the design. On a GPU the
-frame is already in memory and every output pixel reads whatever it likes, so the hard part simply isn't there. Instead, every pixel is computed at once, which the
-FPGA cannot do.
+I have since built [the same edge detector to run in your browser](/lab/sobel), on your
+graphics card and your own camera, with no server involved. Comparing the two is the point.
 
-Sobel in Verilog on an FPGA, in C on a CPU, and in GLSL on a GPU are three genuinely
-different engineering problems wearing the same fifteen multiply-accumulates. That is most
-of why the algorithm is worth building more than once.
+On the FPGA there is no stored image: pixels stream past, and the hard part is remembering
+the last two rows long enough to use them. On a graphics card the whole frame is already in
+memory and every pixel is computed at once, so that problem disappears. The maths is the
+same; the engineering is completely different. That is most of why the algorithm is worth
+building more than once.

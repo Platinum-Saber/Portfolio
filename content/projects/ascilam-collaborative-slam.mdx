@@ -1,6 +1,6 @@
 ---
 title: 'ASCILAM: Collaborative Multi-Robot SLAM'
-summary: Two low-cost LiDAR scouts stream scans and odometry over micro-ROS to a Raspberry Pi coordinator that merges them into one live occupancy map. Two scouts explored faster than one.
+summary: 'Two low-cost robots explore a space together and build one shared map in real time, sending what their laser scanners see to a Raspberry Pi. Two robots covered the space faster than one.'
 order: 2
 year: '2025'
 status: complete
@@ -25,19 +25,39 @@ stack:
 
 ## The problem
 
-One robot mapping a space is a solved problem, but it is slow and leaves gaps in anything
-large. Several robots mapping the _same_ space and agreeing on what they found is not solved. Every scout's position estimate drifts on its own, and a shared map is only as good
-as the worst of them.
+Mapping a building with one robot is well understood, but it is slow and leaves gaps in
+large spaces. Getting several robots to map the same space and agree on one map is much
+harder. Each robot's sense of where it is drifts a little over time, and a shared map is
+only as good as the worst of them.
 
-Most multi-robot SLAM work also assumes things a cheap robot doesn't have: precise
-localisation, a high-bandwidth link and enough on-board compute to run SLAM itself.
-**ASCILAM** asks how far you get without them - collaborative mapping on hobby-grade
-hardware, in real time.
+Most research on this also assumes expensive robots: precise positioning, fast networks and
+powerful onboard computers. **ASCILAM** asks how far you can get with hobby-grade hardware
+instead, in real time.
 
 The work is written up as a paper, _C-SLAM: Collaborative Simultaneous Localization and
-Mapping_, with S. J. Sooriyaarachchi at the University of Moratuwa.
+Mapping_, with S. J. Sooriyaarachchi at the University of Moratuwa. (SLAM means building a
+map while working out where you are in it.)
 
-## Architecture
+## How it works
+
+The robots, which I call **scouts**, are deliberately simple and cheap. Each carries a
+spinning laser scanner (**LiDAR**) that measures the distance to everything around it, and
+tracks its own movement from its wheels and a motion sensor. It streams both over Wi-Fi to a
+**Raspberry Pi**, which does the thinking:
+
+- It combines every scan into **one shared map**
+- It finds the edges of the explored area and sends each scout to a different one, so they
+  do not cover the same ground
+- A safety check stops both scouts if they get too close to each other
+
+The map is built from probabilities rather than fixed marks, and old observations slowly
+fade. A wall that is seen again and again stays; a person who walked through the room
+disappears from the map.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+### Architecture
 
 A hybrid design: the scouts are deliberately thin, and the thinking happens in one place.
 
@@ -62,7 +82,7 @@ point the scouts join.
 Keeping SLAM off the scouts is what makes them cheap: a microcontroller cannot run a SLAM
 stack, but it can stream a LiDAR scan and its own odometry.
 
-## How the map gets built
+### How the map gets built
 
 **One shared grid.** Each scout's scans are projected into a single global map at 5 cm
 resolution using that scout's odometry, from known starting poses. Every cell holds a
@@ -78,28 +98,30 @@ scout to the nearest one that keeps it at least **1.5 m** from the other scout's
 separate safety loop checks the scouts' separation five times a second and stops both if
 they get too close.
 
+</details>
+
 ## Results
 
-Tested indoors in corridors and rooms with obstacles.
+Tested indoors, in corridors and rooms with obstacles.
 
-- **Moving objects.** A single scout mapping a room with moving objects in it left dense
-  clusters of black where they had passed. The probabilistic grid with two scouts clears them -
-  evidence that a cell is empty eventually outweighs one moment of it being occupied.
-- **Coverage.** Two scouts explored faster than one. Collaboration paid off in efficiency.
-- **Accuracy.** The merged map was _less_ accurate than a single scout's, with some walls
-  visibly misaligned. The cause is localisation: scans are placed using each scout's own
-  odometry, which drifts from the truth, and merging two maps inherits both errors. The
-  gyro blend corrects heading, but nothing corrects position once a wheel slips.
+- **Moving objects.** A single scout mapping a room with people moving through it left dark
+  smudges wherever they had passed. The shared map with two scouts clears them, because
+  repeated evidence that a spot is empty outweighs a moment of it being occupied.
+- **Coverage.** Two scouts explored the space faster than one.
+- **Accuracy.** The combined map was _less_ accurate than a single scout's, with some walls
+  visibly out of line. Each scout places its scans using its own estimate of where it is,
+  and that estimate drifts when a wheel slips. Combining two maps combines both errors.
 
-That last result is the honest shape of the problem. It points at the next step: better
-per-scout localisation, or aligning the scouts' maps against each other rather than trusting where
-each one thinks it is. The approach suits warehouse automation, security patrols, search
-and rescue and building management - anywhere a few cheap robots beat one expensive one.
+That last result shows the real shape of the problem, and it points to the next step:
+better positioning on each scout, or lining the two maps up against each other instead of
+trusting each robot's estimate. The approach suits warehouses, security patrols, search and
+rescue and building management: anywhere a few cheap robots can do the work of one
+expensive one.
 
 ## Watch it fail, then work
 
 I built [an interactive simulation of this exact problem](/lab/ascilam): two scouts sweep an
-arena while their odometry drifts apart in real time. It shows four views of the result: each
+arena while their estimates of where they are drift apart in real time. It shows four views of the result: each
 scout's own map, the two overlaid with no correction, and the fused version. You can take
 control of a scout and map wherever you drive it.
 

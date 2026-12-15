@@ -26,16 +26,16 @@ export const IDENTITY: OperatorField[] = [
 export const SUMMARY: OperatorField[] = [
   { label: 'Role', value: site.tagline },
   { label: 'Education', value: site.education },
-  { label: 'Base', value: site.location },
-  { label: 'Stack', value: 'C++/Python · Java/Spring Boot · ROS 2 · Verilog/VHDL ' },
-  { label: 'Status', value: site.availability },
+  { label: 'Location', value: site.location },
+  { label: 'Main tools', value: 'C++ · Python · Java · ROS 2 · Verilog and VHDL' },
+  { label: 'Looking for', value: site.availability },
 ];
 
 export const EXTENDED: OperatorField[] = [
-  { label: 'Focus', value: 'Embedded systems · robotics · perception' },
+  { label: 'Focus', value: 'Robots, drones and the electronics inside them' },
   {
     label: 'Experience',
     value: 'Intern Software Engineer · GTN Technologies · Nov 2025 – May 2026',
   },
-  { label: 'Interests', value: 'Computer graphics · computer vision · CTFs' },
+  { label: 'Interests', value: 'Computer graphics · computer vision · security challenges' },
 ];

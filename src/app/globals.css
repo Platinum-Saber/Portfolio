@@ -4896,6 +4896,36 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   font-size: 11px;
   color: var(--fg-muted);
 }
+/* Project write-ups: the deep engineering detail, closed by default
+   (CLAUDE.md: technical depth stays optional). */
+.prose .tech-notes {
+  margin: 1.6em 0;
+  padding: 0.2em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-subtle) 55%, transparent);
+}
+.prose .tech-notes > summary {
+  cursor: pointer;
+  padding: 0.7em 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  list-style-position: inside;
+}
+.prose .tech-notes[open] > summary {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.4em;
+}
+.prose .tech-notes h3 {
+  margin-top: 1.4em;
+  font-size: 1rem;
+}
+.prose .tech-notes h4 {
+  margin-top: 1.2em;
+  font-size: 0.95rem;
+}
+
 /* Raphael Studio screenshots (StudioGallery). */
 .studio-shot img {
   display: block;

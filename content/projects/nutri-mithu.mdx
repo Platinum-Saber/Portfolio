@@ -1,6 +1,6 @@
 ---
 title: 'Nutri-Mithu: Portion Control for Rice and Curry'
-summary: 'A nutrition tracker for Sri Lankan rice and curry: a Flutter app turns biodata into portion sizes, and a lunch box with volume guides replaces measuring cups. Brainstorm 2025 finalist.'
+summary: 'A nutrition app and a portion-guide lunch box that help people follow their doctor''s advice on Sri Lankan rice and curry, without measuring cups. Finalist at Brainstorm 2025.'
 order: 5
 year: '2025'
 status: complete
@@ -53,9 +53,8 @@ standard nutrition guidelines before any of it reached an app.
 beans, fish. It returns **portion sizes computed for you** from your own biodata, rather
 than generic ones.
 
-Accounts run through **Firebase Auth**, and the diary is local **SQLite**, so the history
-works offline. A **FastAPI** service in front of a hosted
-**medical** language model answers nutrition questions in the terms they are asked in.
+The diary is stored on the phone, so it works offline, and an AI assistant built on a
+medical language model answers nutrition questions in everyday terms.
 
 **The meal box.** The part that makes the advice survive contact with a kitchen. It looks
 like an ordinary lunch box; inside are **removable dividers with volume guides**. You serve
@@ -75,13 +74,22 @@ costs nothing.
   <figcaption>The box, dividers in. Serve to the line, then take them out.</figcaption>
 </figure>
 
-**The scale, earlier.** Before the box, the same idea was tried in hardware: an **ESP32**
-reading a load cell through an **HX711**, showing weight on an OLED and streaming it to the
-app over **Bluetooth Low Energy**. It works, and the firmware is in the repo.
+**The scale, earlier.** Before the box, the same idea was tried in hardware: a smart
+kitchen scale that showed the weight of each serving and sent it to the app over Bluetooth.
+It works, and the firmware is in the repo.
 
 It also asks someone to own a gadget, charge it and use it at every meal. A passive box made of
 plastic dividers does the same job with nothing to fail. Replacing our own electronics with
 a moulded tray was the best decision the project made.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
+- **App:** **Flutter** (Dart), with **Firebase Auth** for accounts and a local **SQLite** diary
+- **Assistant:** a **FastAPI** service in front of a hosted medical language model (**NVIDIA NIM**)
+- **Scale prototype:** an **ESP32** reading a load cell through an **HX711** amplifier, showing weight on an OLED and streaming it over **Bluetooth Low Energy**
+
+</details>
 
 ## The result
 

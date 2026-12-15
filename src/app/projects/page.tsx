@@ -6,7 +6,7 @@ import { ParticleField } from '@/components/ParticleField';
 export const metadata: Metadata = {
   title: 'Projects',
   description:
-    'Embedded systems, robotics and software projects - FPGA design in Verilog and VHDL, ESP32 firmware, multi-robot SLAM, an autonomous drone and real-time market data.',
+    'Robots, drones, chips and software I have built: a self-flying drone, robots that map a room together, a goalkeeper robot, live video processing on a chip, and systems for live stock-market data.',
 };
 
 export default function ProjectsPage() {

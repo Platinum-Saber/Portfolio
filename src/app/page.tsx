@@ -60,8 +60,8 @@ export default function HomePage() {
         <Chapter index={1} count={6} label="At a glance">
           <div className="max-w-2xl">
             <ConsoleCard
-              title="Operator"
-              meta="Summary"
+              title="Profile"
+              meta="At a glance"
               portrait={<Portrait size={88} />}
               footer={
                 <div className="flex flex-wrap gap-2.5 text-sm">
@@ -121,18 +121,19 @@ export default function HomePage() {
         <Chapter index={2} count={6} label="What I build">
           <div className="max-w-2xl space-y-5 text-lg leading-relaxed">
             <p style={{ color: 'var(--fg)' }}>
-              I build systems that cross the boundary between code and hardware:
-              FPGA pipelines in Verilog/VHDL, ESP32 and Raspberry Pi firmware,
-              sensor-driven devices, and robots running ROS 2. I&apos;m drawn to
-              problems where timing, perception, data movement, and control have
-              to work together.
+              I build machines that sense the world and act on it: drones,
+              robots and the electronics inside them. My work covers the whole
+              path, from the circuit and the code running on the chip, through
+              the software that lets a robot see and decide, to the apps and
+              servers people use to work with it.
             </p>
             <p style={{ color: 'var(--fg-muted)' }}>
-              My projects range from a Jetson Orin Nano drone and collaborative
-              LiDAR mapping to a real-time FPGA Sobel edge detector, predictive
-              goalkeeper, IoT medicine box, and market-data services in
-              Java/Spring Boot. I also build full-stack applications, moving
-              comfortably from device to backend.
+              Recent projects include a drone that flies itself indoors without
+              GPS, two small robots that map a room together, a chip that
+              outlines objects in live video, a goalkeeper robot that predicts
+              where a shot will go, and a smart medicine box. During my
+              internship at GTN Technologies, I built the systems that keep
+              live stock prices accurate for a global trading platform.
             </p>
           </div>
         </Chapter>

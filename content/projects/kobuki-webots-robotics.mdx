@@ -1,6 +1,6 @@
 ---
 title: 'Sentinels at IESL RoboGames 2024: Webots to Kobuki'
-summary: 'Team Sentinels at IESL RoboGames 2024: two maze rounds in Webots, then a hardware final sorting coloured cubes with a Kobuki base, a Kinect camera and a Raspberry Pi 5. University category finalist.'
+summary: 'Team Sentinels at IESL RoboGames 2024: two maze rounds in simulation, then a final with a real robot that found coloured cubes and pushed each onto a matching tile. University category finalist.'
 order: 7
 year: '2025'
 status: complete
@@ -27,9 +27,9 @@ Udugamasooriya and me. It had three rounds: two in simulation, then a
 final on real robots. Of the 29 university teams that got through the first round, 12 made
 the final, and **we were one of them**.
 
-## Round 1 - Completion (Webots)
+## Round 1 - Completion (simulation)
 
-An **e-puck** in a 2.5 m maze we built to the organisers' spec. The robot had to visit
+In **Webots**, a robot simulator, a small **e-puck** robot had to find its way through a 2.5 m maze we built to the organisers' spec. It had to visit
 coloured walls in a fixed order (red, yellow, pink, brown, green) **from any starting
 position**, then stop. Any team that completed the task went through.
 
@@ -50,7 +50,7 @@ position**, then stop. Any team that completed the task went through.
   <figcaption>Our round 1 run, sped up 9×: the e-puck works through the maze to each coloured wall in order and stops at green. Inset: the robot's camera.</figcaption>
 </figure>
 
-## Round 2 - Elimination (Webots)
+## Round 2 - Elimination (simulation)
 
 A harder brief: **no pre-built robots**, so we built our own inside a 0.25 m box. The maze
 was 5 m square, and the faculty was on fire. Three fire pits took marks off on entry and
@@ -78,7 +78,7 @@ down to the **12 finalists**.
   <figcaption>Round 2, sped up 2×: our scratch-built robot in the burning maze, with a fire pit's red, orange and yellow zones in view. Insets: the robot's camera views.</figcaption>
 </figure>
 
-## The final - Kobuki, Kinect, Raspberry Pi 5
+## The final - a real robot
 
 This time it was a real robot: a **Kobuki** base with a **Kinect** for vision and a
 **Raspberry Pi 5** running everything. The task was about colour. The robot had to find
@@ -97,6 +97,14 @@ colour and push the cube onto it.
   <figcaption>The robot: a Kobuki-based QBot 2 with the Raspberry Pi 5 on top, at the organisers' Kobuki workshop on 1 March 2025. Photo: Gamith Chanuka Photography.</figcaption>
 </figure>
 
+The robot used its camera to pick out each coloured cube and tile, then worked through the
+task one step at a time: search for a cube, drive up to it, search for the matching tile,
+push the cube onto it and back away. It turned in small, reliable steps, skipped a colour it
+could not find and came back to it later, and never kept pushing once it had missed a tile.
+
+<details className="tech-notes">
+<summary>Technical details</summary>
+
 **Perception.** OpenCV on the Kinect's colour stream. Each colour has an HSV threshold (red
 needs two, because its hue wraps around zero), with contour filtering to remove noise. One
 cheap geometric rule tells cubes from tiles: a roughly square blob is a cube, and a wide,
@@ -112,6 +120,8 @@ forever.
 **Talking to the base.** No ROS. The Pi writes raw **Kobuki serial packets** (header, then a
 base-control payload) straight down the USB link. That leaves less to install on the Pi and
 less to break on competition day.
+
+</details>
 
 <figure>
   <img

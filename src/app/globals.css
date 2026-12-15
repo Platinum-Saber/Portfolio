@@ -548,11 +548,11 @@
    is the whole screen. Rather than draw behind the text, the field is simply
    absent. It is a decoration, and decorations may be absent.
 
-   1200px, not 900px: `<main>` is `max-w-3xl` (48rem = 768px) centred, so the
-   free margin is (100vw - 768px) / 2 - 66px at 900px wide, which is not a
-   rail, it is a sliver under the text. At 1200px it is 216px, which is the
-   narrowest width where a rail is honestly a rail. */
-@media (prefers-reduced-motion: no-preference) and (min-width: 1200px) {
+   1440px: `<main>` is `max-w-5xl` (64rem = 1024px) centred since 2026-12-15
+   (it was 48rem, with this at 1200px), so the free margin is
+   (100vw - 1024px) / 2 - 20px: 188px at 1440px, just enough for the 176px
+   `index` lattice (ParticleField.tsx), and below it a sliver under the text. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1440px) {
   .pfield {
     display: block;
     position: fixed;
@@ -565,7 +565,7 @@
        positioned as a fraction of THIS rather than of the viewport, so the
        field cannot grow into the text as the window narrows - which is
        exactly what a percentage rail did. */
-    --pf-rail: calc((100vw - 48rem) / 2 - 20px);
+    --pf-rail: calc((100vw - 64rem) / 2 - 20px);
 
     /* Square lattice cell for `index`. Named here so the mood and the marks
        cannot disagree about it. */
@@ -4437,7 +4437,7 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   align-items: center;
 }
 
-/* The layout's <main> is a 48rem column on every route, and the stage lives
+/* The layout's <main> is a 64rem column on every route, and the stage lives
    inside it. The hero alone breaks out to the full viewport width: the visual
    runs edge to edge, and the text gets a 72rem column. `overflow-x: clip` on
    <html> (base layer) stops the half-scrollbar overshoot of 100vw from
@@ -4518,7 +4518,7 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   z-index: 1;
 }
 @media (min-width: 900px) {
-  /* Wide chapters (the hero, the lab) break out of <main>'s 48rem. */
+  /* Wide chapters (the hero, the lab) break out of <main>'s 64rem. */
   .chapter-wide .chapter-body {
     flex: none;
     width: min(72rem, 100vw - 3rem);

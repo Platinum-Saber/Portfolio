@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <footer className="mt-24 border-t" style={{ borderColor: 'var(--border)' }}>
       <div
-        className="mx-auto flex max-w-3xl flex-col gap-3 px-5 py-8 text-sm sm:flex-row sm:items-center sm:justify-between"
+        className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-8 text-sm sm:flex-row sm:items-center sm:justify-between"
         style={{ color: 'var(--fg-muted)' }}
       >
         <p>

@@ -69,7 +69,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <Nav />
-        <main id="main" className="mx-auto max-w-3xl px-5 py-14">
+        <main id="main" className="mx-auto max-w-5xl px-5 py-14">
           {children}
         </main>
         <Footer />

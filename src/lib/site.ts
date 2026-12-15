@@ -34,10 +34,10 @@ export const site = {
 
 export const nav = [
   { href: '/', label: 'Home' },
-  // R3 (docs/REDESIGN-TELEMETRY.md A5-1): About · The Lab · Explore · Contact.
-  // Projects left the nav; it is linked from the hero, the "Selected work"
-  // chapter and the footer.
+  // About · Projects · The Lab · Explore · Contact. Projects left the nav in R3
+  // (docs/REDESIGN-TELEMETRY.md A5-1) and came back on 2026-12-15.
   { href: '/about', label: 'About' },
+  { href: '/projects', label: 'Projects' },
   // The /lab index is a light content page; its live card scenes load only
   // after idle, so normal prefetch is fine here.
   { href: '/lab', label: 'The Lab' },

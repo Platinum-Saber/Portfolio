@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { TransitionLink } from '@/components/TransitionLink';
 import { TelemetryRail } from '@/components/hud/TelemetryRail';
 import { site } from '@/lib/site';
@@ -47,8 +46,8 @@ export function Hero() {
           software that helps them see where they&apos;re going.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/explore?fly=1" prefetch={false} className="btn-primary">
-            Fly through my work
+          <TransitionLink href="/lab" className="btn-primary">
+            Try the Lab
             <svg
               aria-hidden="true"
               width="16"
@@ -62,7 +61,7 @@ export function Hero() {
             >
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
-          </Link>
+          </TransitionLink>
           <TransitionLink
             href="/projects"
             className="glass glass-btn glass-press inline-flex items-center gap-2 px-4 py-2 text-sm"

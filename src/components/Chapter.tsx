@@ -91,7 +91,7 @@ export function Chapter({
   count: number;
   /** Mono uppercase index line. Decorative in the sequence, useful in the stack. */
   label?: string;
-  /** A 72rem column instead of the 48rem reading column - the hero only. */
+  /** A 72rem column instead of the 64rem page column - the hero only. */
   wide?: boolean;
   className?: string;
   /** Full-bleed layer behind the body, e.g. the hero's canvas. */
@@ -122,7 +122,7 @@ export function Chapter({
     >
       {backdrop}
       <div
-        className={`chapter-body mx-auto w-full px-4 sm:px-5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+        className={`chapter-body mx-auto w-full px-4 sm:px-5 ${wide ? 'max-w-6xl' : 'max-w-5xl'}`}
       >
         {/* R6: a heading, not a <p> - the chapter's cards use <h3>, and
             Lighthouse flagged h1 -> h3 with nothing between. Same look. */}

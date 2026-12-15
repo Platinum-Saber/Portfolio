@@ -121,7 +121,21 @@ function keyframes(): string {
 /** Built once per server render - the page is static, so once per build. */
 const CSS = keyframes();
 
-export function Mascot({ range }: { range: [number, number] }) {
+/**
+ * `takeoff` (R2, 2026-12-15): the slice of the stage over which the craft
+ * leaves its parking spot over the hero scene and joins the orbit. Without
+ * it, the lap's start point (lower-left of centre) sat on the hero's lede
+ * once the hero text moved left into a 72rem column. Done with the
+ * independent `translate` property on `.mascot`, so the orbit's `transform`
+ * keyframes above stay untouched.
+ */
+export function Mascot({
+  range,
+  takeoff,
+}: {
+  range: [number, number];
+  takeoff?: [number, number];
+}) {
   return (
     <div
       aria-hidden="true"
@@ -130,6 +144,10 @@ export function Mascot({ range }: { range: [number, number] }) {
         {
           ['--mascot-from' as string]: `cover ${range[0].toFixed(2)}%`,
           ['--mascot-to' as string]: `cover ${range[1].toFixed(2)}%`,
+          ...(takeoff && {
+            ['--takeoff-from' as string]: `cover ${takeoff[0].toFixed(2)}%`,
+            ['--takeoff-to' as string]: `cover ${takeoff[1].toFixed(2)}%`,
+          }),
           ['--sprite-w' as string]: `${SPRITE_W}px`,
           ['--sprite-h' as string]: `${SPRITE_H}px`,
           ['--sprite-strip' as string]: `${SPRITE_W * FRAMES}px`,

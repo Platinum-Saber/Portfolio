@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
 import { OrbitControls } from '@react-three/drei';
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   type DataTexture,
@@ -72,7 +74,10 @@ function Simulation({
   onReadouts,
   running,
   generation,
+  slip,
 }: {
+  /** Wheel-slip multiplier from the page's slider (R5). */
+  slip: number;
   view: ViewMode;
   driving: 'alpha' | 'bravo' | null;
   input: React.RefObject<DriveInput>;
@@ -143,6 +148,7 @@ function Simulation({
     const command = input.current ?? { forward: 0, turn: 0 };
 
     if (running) {
+      simulation.setSlip(slip);
       simulation.step(delta, driving, [
         command.forward * 0.9,
         command.turn * 2.0,
@@ -275,7 +281,15 @@ function Simulation({
       {plane(layers.fused.texture, view === 'fused', 0.003, 'm')}
 
       <lineSegments ref={beams} geometry={beamGeometry}>
-        <lineBasicMaterial color="#6be3bb" transparent opacity={0.11} />
+        {/* Additive (R5): where beams from both scouts cross, the overlap
+            glows brighter instead of one simply covering the other. */}
+        <lineBasicMaterial
+          color="#6be3bb"
+          transparent
+          opacity={0.11}
+          blending={AdditiveBlending}
+          depthWrite={false}
+        />
       </lineSegments>
 
       <points ref={hits} geometry={hitGeometry}>
@@ -298,6 +312,7 @@ function Simulation({
 }
 
 export function Scene(props: {
+  slip: number;
   view: ViewMode;
   driving: 'alpha' | 'bravo' | null;
   input: React.RefObject<DriveInput>;
@@ -312,6 +327,7 @@ export function Scene(props: {
       camera={{ position: [0, 11, 11], fov: 42 }}
       gl={{ antialias: true, powerPreference: 'low-power' }}
     >
+      <ContextLossGuard />
       <color attach="background" args={['#0e1114']} />
       <Simulation {...props} />
       <OrbitControls

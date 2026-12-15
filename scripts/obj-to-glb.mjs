@@ -47,7 +47,7 @@
  *    to ~30k with no visible change. So: drop normals → weld → simplify →
  *    rebuild normals with a crease angle (smooth across a cylinder, sharp at
  *    a machined edge). build-assets.mjs then has nothing left to take - the
- *    asset's `targetTriangles` there is its own count, like city.glb's.
+ *    asset's `targetTriangles` there is simply its own triangle count.
  *
  *    That also keeps assets/raw small: a faithful GLB of the export is
  *    ~45 MB, in plain git that is already near GitHub's limits (see

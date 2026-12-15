@@ -60,6 +60,7 @@ export function AirframeExplorer() {
     SERVER_SNAPSHOT,
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const [exploded, setExploded] = useState(false);
 
   const component = selected ? getComponent(selected) : undefined;
 
@@ -102,7 +103,17 @@ export function AirframeExplorer() {
     <div>
       {/* `/lab` has no canvas overlay, so the audio control gets a chrome row
           of its own above the scene. Still always visible, still one control. */}
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        {/* R5: the exploded view. A real button, so Tab + Enter/Space work. */}
+        <button
+          type="button"
+          onClick={() => setExploded((v) => !v)}
+          aria-pressed={exploded}
+          className="glass glass-btn glass-press px-3 py-1.5 text-sm"
+          style={{ color: 'var(--accent)' }}
+        >
+          {exploded ? 'Put it back together' : 'Take it apart'}
+        </button>
         <AudioToggle variant="inline" />
       </div>
 
@@ -116,6 +127,7 @@ export function AirframeExplorer() {
         />
       ) : (
         <Scene
+          exploded={exploded}
           selected={selected}
           onSelect={(id) => setSelected((prev) => (prev === id ? null : id))}
         />

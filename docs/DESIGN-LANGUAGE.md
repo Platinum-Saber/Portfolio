@@ -536,6 +536,39 @@ Schedule: PLAN.md Phase 9, sequenced after 8.2 and after the outstanding mid-ran
 
 ---
 
+## 10. The telemetry layer - added 2026-12-15
+
+Full direction and phasing: [`REDESIGN-TELEMETRY.md`](./REDESIGN-TELEMETRY.md). R1 (this
+section) is the vocabulary; nothing on a live page uses it yet.
+
+**Second accent - copper.** `--copper` / `--copper-soft` (`#e8a23a` dark, `#9a5b00` light).
+Mint means *live or interactive*; copper means *hardware or physical* (PCB traces, frame
+parts, the left point-cloud ridge). Copper is never a text link and never a primary
+action, so the "what can I press" signal stays one colour.
+
+**Tokens.** `--grid-line` (hairline grid), `--hud-text` (mono readouts), `--on-accent` (text
+on a filled accent). Type step `text-display` - `clamp(3rem, 9vw, 7.5rem)`, 700, leading
+0.9 - is for the hero name only.
+
+**Pieces** (all CSS on server components, 0 KB of JS):
+
+| Piece | Where | Use |
+|---|---|---|
+| `hud-grid` utility | `globals.css` | Hairline grid, major line every 4 cells; `--grid-size` sets the pitch. |
+| `.btn-primary` | `globals.css` | The single filled button on a screen. Everything else stays glass. |
+| `HudFrame` | `components/hud/HudFrame.tsx` | CAD corner brackets; `tone` accent / copper / muted, optional `outline`, `bracket` length. |
+| `TelemetryRail` | `components/hud/TelemetryRail.tsx` | Margin column of ticking mono readouts. Seeded, `aria-hidden`, holds still under reduced motion. |
+
+**R2 (2026-12-15) partly reverses §6.5.** `/` now loads a small raw-WebGL2 scene (no three.js,
+~9 KB over the wire, after idle) behind the hero. The §6.5 rule still holds for three.js and
+for the `/explore` world: the portal stays a still and a link.
+
+**Rules.** A rail is decoration and must never be the only place a fact appears. At most
+one or two `live` channels per rail. One rail per screen. Brackets frame instruments
+(cards, canvases, panels), not prose.
+
+---
+
 ## Sources
 
 - [Igloo Inc - Awwwards case study](https://www.awwwards.com/igloo-inc-case-study.html)

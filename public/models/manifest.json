@@ -9,7 +9,7 @@
         "textureBytes": 50267987
       },
       "after": {
-        "bytes": 2754568,
+        "bytes": 2754572,
         "triangles": 91213,
         "textureBytes": 1403482
       }
@@ -54,20 +54,6 @@
         "bytes": 219512,
         "triangles": 47706,
         "textureBytes": 0
-      }
-    },
-    {
-      "name": "public/models/city.glb",
-      "profile": "pbr",
-      "before": {
-        "bytes": 266352,
-        "triangles": 2616,
-        "textureBytes": 152493
-      },
-      "after": {
-        "bytes": 27664,
-        "triangles": 2616,
-        "textureBytes": 2184
       }
     },
     {

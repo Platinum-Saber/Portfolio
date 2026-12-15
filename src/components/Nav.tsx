@@ -10,6 +10,11 @@ import { TransitionLink } from './TransitionLink';
 export function Nav() {
   const pathname = usePathname();
 
+  // The notes section (docs/NOTES.md) is its own product with its own
+  // chrome: the guide is a full-screen reader, the other notes pages carry a
+  // breadcrumb bar. The portfolio header would only compete with them.
+  if (pathname === '/notes' || pathname.startsWith('/notes/')) return null;
+
   return (
     <header
       // 9.0: the one content-route surface that earns real blur - the page
@@ -23,13 +28,16 @@ export function Nav() {
         viewTransitionName: 'site-nav',
       }}
     >
-      <nav className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:px-5">
+      <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-5">
         <TransitionLink
           href="/"
           className="inline-flex shrink-0 items-center gap-2 font-mono text-[13px] font-semibold tracking-tight whitespace-nowrap sm:text-sm"
         >
           <Logo size={30} className="shrink-0" />
-          {site.name}
+          {/* R6: under 400px the name gives way so all four destinations
+              fit without scrolling ("Contact" was cut off at 375px). It stays
+              in the accessible name. */}
+          <span className="max-[399px]:sr-only">{site.name}</span>
         </TransitionLink>
 
         {/*

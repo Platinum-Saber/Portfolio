@@ -140,7 +140,7 @@ export default async function ProjectPage({ params }: Params) {
 
       <hr className="my-9" style={{ borderColor: 'var(--border)' }} />
 
-      <div className="prose prose-site prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-10 prose-h2:text-xl prose-h3:text-base prose-a:underline-offset-2 max-w-none">
+      <div className="prose prose-site prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-10 prose-h2:text-xl prose-h3:text-base prose-a:underline-offset-2 max-w-3xl">
         <MDXRemote source={project.body} />
       </div>
 

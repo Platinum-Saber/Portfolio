@@ -1,13 +1,15 @@
-import Link from 'next/link';
 import { getFeaturedProjects } from '@/lib/projects';
 import { TransitionLink } from '@/components/TransitionLink';
 import { ProjectCard } from '@/components/ProjectCard';
 import { Chapter, Stage } from '@/components/Chapter';
 import { ConsoleCard, ConsoleField } from '@/components/ConsoleCard';
 import { HomePortal } from '@/components/HomePortal';
+import { LabGrid } from '@/components/lab/LabGrid';
+import { Hero } from '@/components/hero/Hero';
+import { HeroVisual } from '@/components/hero/HeroVisual';
 import { ParticleField } from '@/components/ParticleField';
 import { Portrait } from '@/components/Portrait';
-import { SUMMARY } from '@/lib/operator';
+import { IDENTITY, SUMMARY } from '@/lib/operator';
 import { site } from '@/lib/site';
 
 /**
@@ -20,8 +22,9 @@ import { site } from '@/lib/site';
  * `prefetch={false}` - `/projects` keeps its prefetch, being both cheap and
  * the likely next stop.
  *
- * Five chapters, each pinned for about a screen: who this is, what he builds,
- * what he has built, what you can play with, and the door into the simulation.
+ * Six chapters, each pinned for about a screen: the hero (R2,
+ * docs/REDESIGN-TELEMETRY.md), the facts at a glance, what he builds, what he
+ * has built, what you can play with, and the door into the simulation.
  * The mechanics are in `Chapter.tsx` and `globals.css`; this file is only the
  * running order.
  *
@@ -40,12 +43,22 @@ export default function HomePage() {
           first child made it, not chapter one, match `:first-child`. */}
       <ParticleField mood="standby" />
 
-      <Stage count={5}>
-        <Chapter index={0} count={5}>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {site.fullName}
-          </h1>
-          <div className="mt-6 max-w-2xl">
+      <Stage count={6}>
+        <Chapter
+          index={0}
+          count={6}
+          wide
+          className="chapter-hero"
+          backdrop={<HeroVisual />}
+        >
+          <Hero />
+        </Chapter>
+
+        {/* The Operator card was chapter one's body until R2; the hero took
+            the first screen, and the card keeps the facts a recruiter scans
+            for - now including the full name, which the hero shortens. */}
+        <Chapter index={1} count={6} label="At a glance">
+          <div className="max-w-2xl">
             <ConsoleCard
               title="Operator"
               meta="Summary"
@@ -96,7 +109,7 @@ export default function HomePage() {
                 </div>
               }
             >
-              {SUMMARY.map((field) => (
+              {[...IDENTITY, ...SUMMARY].map((field) => (
                 <ConsoleField key={field.label} label={field.label}>
                   {field.value}
                 </ConsoleField>
@@ -105,7 +118,7 @@ export default function HomePage() {
           </div>
         </Chapter>
 
-        <Chapter index={1} count={5} label="What I build">
+        <Chapter index={2} count={6} label="What I build">
           <div className="max-w-2xl space-y-5 text-lg leading-relaxed">
             <p style={{ color: 'var(--fg)' }}>
               I build systems that cross the boundary between code and hardware:
@@ -124,7 +137,7 @@ export default function HomePage() {
           </div>
         </Chapter>
 
-        <Chapter index={2} count={5} label="Selected work">
+        <Chapter index={3} count={6} label="Selected work">
           <div className="w-full">
             <ul className="space-y-3">
               {/* Three, not all of them: a chapter is one screen, and the
@@ -145,60 +158,18 @@ export default function HomePage() {
           </div>
         </Chapter>
 
-        <Chapter index={3} count={5} label="The lab">
-          <div className="max-w-2xl">
-            <p
-              className="mb-5 leading-relaxed"
-              style={{ color: 'var(--fg-muted)' }}
-            >
-              Three pieces you can operate rather than read about. Each runs in
-              the browser, on its own route, and none of them loads until you
-              ask.
-            </p>
-            <ConsoleCard
-              title="Lab"
-              meta="Interactive"
-              lead={
-                <div className="flex flex-wrap gap-2.5 text-sm">
-                  <Link
-                    href="/lab"
-                    prefetch={false}
-                    className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    Drone Frame
-                  </Link>
-                  <Link
-                    href="/lab/sobel"
-                    prefetch={false}
-                    className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    Sobel FPGA
-                  </Link>
-                  <Link
-                    href="/lab/ascilam"
-                    prefetch={false}
-                    className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    ASCILAM
-                  </Link>
-                  <Link
-                    href="/lab/keeper"
-                    prefetch={false}
-                    className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    Goal keeper
-                  </Link>
-                </div>
-              }
-            />
-          </div>
+        <Chapter index={4} count={6} label="The lab" wide>
+          <p
+            className="mb-5 max-w-2xl leading-relaxed"
+            style={{ color: 'var(--fg-muted)' }}
+          >
+            Four of my projects, running live in miniature. Open one to take
+            the controls.
+          </p>
+          <LabGrid compact />
         </Chapter>
 
-        <Chapter index={4} count={5} label="Flight Experience">
+        <Chapter index={5} count={6} label="Flight Experience">
           <HomePortal />
         </Chapter>
       </Stage>

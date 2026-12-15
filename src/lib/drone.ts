@@ -35,6 +35,20 @@ export type DroneComponent = {
    * the camera closes on `position`.
    */
   focus?: { target: [number, number, number]; distance: number };
+  /**
+   * Where the part moves to in the exploded view (R5), as an offset in scene
+   * metres. Chosen by hand so parts separate along the line they are
+   * assembled on - the compute stack lifts, the camera slides forward, the
+   * flight controller drops out of the bottom. The frame is the reference
+   * and stays put.
+   */
+  explode: [number, number, number];
+  /**
+   * The one connection worth showing on the model, in a few words, shown
+   * beside the marker while the view is exploded. Plain words first, the
+   * standard's name in brackets for those who know it. Null: no wire to show.
+   */
+  wire: string | null;
   specs: Spec[];
   /** Plain-language data/power links to other component ids or external things. */
   connections: string[];
@@ -57,6 +71,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Compute',
     position: [0, 0.0256, 0.019],
     marker: [0.0, 0.17, 0.04],
+    explode: [0, 0.075, 0],
+    wire: 'Camera in by USB 3.0 · steering out by serial (UART)',
     specs: [
       { label: 'AI performance', value: 'Up to 67 TOPS' },
       { label: 'GPU', value: '1024-core Ampere, 32 Tensor Cores' },
@@ -80,6 +96,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Perception',
     position: [0, 0.0056, 0.0915],
     marker: [0.0, 0.09, 0.26],
+    explode: [0, 0.012, 0.075],
+    wire: 'Depth video to the computer by USB 3.0',
     specs: [
       { label: 'Depth range', value: '0.10–20 m (optimal 0.26–3 m)' },
       { label: 'Depth stream', value: 'Up to 1280×800 @ 30 fps' },
@@ -103,6 +121,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Structure',
     position: [0.055, 0.0086, -0.0535],
     marker: [0.22, -0.09, -0.2],
+    explode: [0, 0, 0],
+    wire: null,
     focus: { target: [0, -0.01, 0], distance: 0.62 },
     specs: [
       { label: 'Material', value: 'Carbon fibre sheet, laser cut' },
@@ -129,6 +149,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Propulsion',
     position: [0.086, -0.0114, 0.0705],
     marker: [0.22, 0.11, 0.2],
+    explode: [0, 0.04, 0],
+    wire: 'Speed commands from the flight controller (PWM)',
     focus: { target: [0, -0.015, 0], distance: 0.55 },
     specs: [
       { label: 'Stator', value: '2205' },
@@ -151,6 +173,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Power',
     position: [-0.0025, 0.0336, -0.0765],
     marker: [-0.2, 0.14, -0.2],
+    explode: [0, -0.06, -0.1],
+    wire: 'Battery to the motors · steady 5 V to the electronics',
     specs: [
       { label: 'Chemistry', value: 'LiPo' },
       { label: 'Pack envelope', value: '102 × 34 × 33 mm, top-mounted, aft' },
@@ -173,6 +197,8 @@ export const DRONE_COMPONENTS: DroneComponent[] = [
     category: 'Control',
     position: [0, -0.0244, -0.0015],
     marker: [-0.22, -0.11, 0.08],
+    explode: [0, -0.07, 0],
+    wire: 'Steering in by serial (UART) · motor speeds out (PWM)',
     specs: [
       { label: 'Firmware', value: 'PX4 (planned)' },
       { label: 'Role', value: 'Attitude and rate control' },

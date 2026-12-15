@@ -74,6 +74,8 @@ export function SlamExplorer() {
   const [driving, setDriving] = useState<'alpha' | 'bravo' | null>(null);
   const [running, setRunning] = useState(true);
   const [generation, setGeneration] = useState(0);
+  // R5: how badly the wheels slip. 1 is each scout's built-in drift.
+  const [slip, setSlip] = useState(1);
   const [readouts, setReadouts] = useState<Readouts>(EMPTY);
 
   // Drive commands live in a ref, not state: they change every frame and the
@@ -185,6 +187,7 @@ export function SlamExplorer() {
             }}
           >
             <Scene
+              slip={slip}
               view={view}
               driving={driving}
               input={input}
@@ -291,6 +294,32 @@ export function SlamExplorer() {
           restart
         </button>
       </div>
+
+      {/* R5: the drift, as a control. Plain name first, the term second. */}
+      <label
+        className="mt-4 flex max-w-md items-center gap-3 font-mono text-[11px]"
+        style={{ color: 'var(--fg-muted)' }}
+      >
+        <span className="shrink-0">wheel slip</span>
+        <input
+          type="range"
+          min={0}
+          max={3}
+          step={0.1}
+          value={slip}
+          onChange={(e) => setSlip(Number(e.target.value))}
+          className="w-full accent-[var(--accent)]"
+          aria-describedby="slip-help"
+        />
+        <output className="w-10 shrink-0 text-right" style={{ color: 'var(--fg)' }}>
+          ×{slip.toFixed(1)}
+        </output>
+      </label>
+      <p id="slip-help" className="mt-1 max-w-md text-xs" style={{ color: 'var(--fg-muted)' }}>
+        How far each robot&apos;s idea of where it is drifts from where it really
+        is (odometry drift). At 0 the robots never get lost; turn it up and
+        watch their own maps smear while the shared one stays sharp.
+      </p>
 
       {/* Telemetry. The drift figures are the reason this page exists, so they
           are on screen rather than buried in the prose. */}

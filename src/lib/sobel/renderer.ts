@@ -14,7 +14,7 @@
  * nothing at 60 fps.
  */
 
-const VERT = `#version 300 es
+export const VERT = `#version 300 es
 in vec2 aPos;
 out vec2 vUv;
 void main() {
@@ -22,7 +22,7 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 
-const FRAG = `#version 300 es
+export const FRAG = `#version 300 es
 precision highp float;
 
 uniform sampler2D uSource;
@@ -31,6 +31,8 @@ uniform vec3  uEdge;    // colour edges are drawn in
 uniform vec3  uBg;      // colour flat regions fall back to
 uniform float uMirror;  // 1.0 for the front camera, so it reads as a mirror
 uniform float uSplit;   // UVs left of this show the untouched source
+uniform float uSplit2;  // UVs from uSplit up to this show raw edge strength
+                        // (R5). 0, the default, means no such band.
 
 in vec2 vUv;
 out vec4 fragColor;
@@ -66,6 +68,13 @@ void main() {
 
   float mag = clamp(sqrt(gx * gx + gy * gy), 0.0, 1.0);
 
+  // The middle band: the gradient magnitude as it comes out of the kernel,
+  // before any curve - what the FPGA's comparator actually sees.
+  if (vUv.x < uSplit2) {
+    fragColor = vec4(vec3(clamp(mag * 1.6, 0.0, 1.0)), 1.0);
+    return;
+  }
+
   // A gentle curve rather than a hard threshold - a binary cut looks crisp on
   // a test chart and turns to confetti on a noisy phone camera.
   mag = smoothstep(0.06, 0.55, mag);
@@ -78,6 +87,12 @@ export type RenderOptions = {
   mirror: boolean;
   /** Fraction of the width showing the untouched source, 0 to 1. */
   split: number;
+  /**
+   * Where the raw edge-strength band ends, 0 to 1 (R5). Between `split` and
+   * this, the unshaped gradient magnitude; right of it, the finished
+   * outlines. 0 or less than `split`: no middle band.
+   */
+  split2?: number;
   /** Edge colour as [r, g, b], each 0-1. */
   edge: [number, number, number];
   /** Background colour as [r, g, b], each 0-1. */
@@ -186,6 +201,7 @@ export class SobelRenderer {
       uBg: gl.getUniformLocation(program, 'uBg'),
       uMirror: gl.getUniformLocation(program, 'uMirror'),
       uSplit: gl.getUniformLocation(program, 'uSplit'),
+      uSplit2: gl.getUniformLocation(program, 'uSplit2'),
     };
   }
 
@@ -227,6 +243,7 @@ export class SobelRenderer {
     gl.uniform3fv(this.uniforms.uBg, options.background);
     gl.uniform1f(this.uniforms.uMirror, options.mirror ? 1 : 0);
     gl.uniform1f(this.uniforms.uSplit, options.split);
+    gl.uniform1f(this.uniforms.uSplit2, options.split2 ?? 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);

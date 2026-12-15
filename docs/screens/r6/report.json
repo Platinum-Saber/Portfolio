@@ -1,0 +1,169 @@
+{
+  "screenshots": 34,
+  "routes": [
+    {
+      "route": "/",
+      "jsKB": 538,
+      "jsTransferKB": 171,
+      "three": false,
+      "models": [
+        "airframe-edges.bin 22 KB"
+      ],
+      "lcp": {
+        "t": 240,
+        "el": "span.block",
+        "url": ""
+      }
+    },
+    {
+      "route": "/lab",
+      "jsKB": 525,
+      "jsTransferKB": 165,
+      "three": false,
+      "models": [
+        "airframe-edges.bin 22 KB"
+      ],
+      "lcp": {
+        "t": 136,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/lab/drone",
+      "jsKB": 1495,
+      "jsTransferKB": 423,
+      "three": true,
+      "models": [
+        "fyp-drone-parts.glb 148 KB"
+      ],
+      "lcp": {
+        "t": 168,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/lab/sobel",
+      "jsKB": 494,
+      "jsTransferKB": 151,
+      "three": false,
+      "models": [],
+      "lcp": {
+        "t": 156,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/lab/ascilam",
+      "jsKB": 1405,
+      "jsTransferKB": 395,
+      "three": true,
+      "models": [],
+      "lcp": {
+        "t": 188,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/lab/keeper",
+      "jsKB": 1382,
+      "jsTransferKB": 389,
+      "three": true,
+      "models": [],
+      "lcp": {
+        "t": 176,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/explore",
+      "jsKB": 1499,
+      "jsTransferKB": 426,
+      "three": true,
+      "models": [
+        "fyp-drone.glb 543 KB"
+      ],
+      "lcp": {
+        "t": 160,
+        "el": "p.mt-4",
+        "url": ""
+      }
+    },
+    {
+      "route": "/projects",
+      "jsKB": 479,
+      "jsTransferKB": 145,
+      "three": false,
+      "models": [],
+      "lcp": {
+        "t": 204,
+        "el": "p.mt-2",
+        "url": ""
+      }
+    }
+  ],
+  "reducedMotion": [
+    {
+      "route": "/",
+      "heroPoster": true,
+      "cardPosters": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "liveCanvases": 1,
+      "fetchedSceneData": false
+    },
+    {
+      "route": "/lab",
+      "heroPoster": null,
+      "cardPosters": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "liveCanvases": 0,
+      "fetchedSceneData": false
+    }
+  ],
+  "contextLoss": [
+    {
+      "route": "/",
+      "contexts": 4,
+      "before": {
+        "live": 6,
+        "fallback": 0
+      },
+      "during": {
+        "live": 1,
+        "fallback": 5
+      },
+      "after": {
+        "live": 6,
+        "fallback": 0
+      }
+    },
+    {
+      "route": "/lab",
+      "contexts": 2,
+      "before": {
+        "live": 4,
+        "fallback": 0
+      },
+      "during": {
+        "live": 0,
+        "fallback": 4
+      },
+      "after": {
+        "live": 4,
+        "fallback": 0
+      }
+    }
+  ]
+}

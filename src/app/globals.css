@@ -23,6 +23,12 @@
   --t-page: 420ms;
   --ease-console: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* Display step for the R2 hero name - `text-display`. */
+  --text-display: clamp(3rem, 9vw, 7.5rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+
   --default-transition-duration: var(--t-fast);
   --default-transition-timing-function: var(--ease-console);
 }
@@ -41,6 +47,15 @@
      The light-theme values are darkened so the text still reads on a pale page. */
   --status-progress: #8a6500;
   --status-done: #1a7f37;
+
+  /* Telemetry layer - docs/REDESIGN-TELEMETRY.md (R1). Copper is the second
+     accent: mint = interactive/live, copper = hardware/physical. Never on a
+     text link. Darkened here so it holds contrast on the pale page. */
+  --copper: #9a5b00;
+  --copper-soft: rgba(154, 91, 0, 0.1);
+  --grid-line: rgba(20, 40, 40, 0.07);
+  --hud-text: #4b6b65;
+  --on-accent: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -53,6 +68,11 @@
   --accent-soft: rgba(61, 219, 160, 0.12);
   --status-progress: #f5c542;
   --status-done: #4ade80;
+  --copper: #e8a23a;
+  --copper-soft: rgba(232, 162, 58, 0.14);
+  --grid-line: rgba(140, 200, 190, 0.07);
+  --hud-text: #8fb9b0;
+  --on-accent: #06120d;
 }
 
 @utility no-scrollbar {
@@ -96,6 +116,8 @@
 
 @layer base {
   html {
+    /* The home hero breaks out of <main> to 100vw - see `.hero-visual`. */
+    overflow-x: clip;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
@@ -526,11 +548,11 @@
    is the whole screen. Rather than draw behind the text, the field is simply
    absent. It is a decoration, and decorations may be absent.
 
-   1200px, not 900px: `<main>` is `max-w-3xl` (48rem = 768px) centred, so the
-   free margin is (100vw - 768px) / 2 - 66px at 900px wide, which is not a
-   rail, it is a sliver under the text. At 1200px it is 216px, which is the
-   narrowest width where a rail is honestly a rail. */
-@media (prefers-reduced-motion: no-preference) and (min-width: 1200px) {
+   1440px: `<main>` is `max-w-5xl` (64rem = 1024px) centred since 2026-12-15
+   (it was 48rem, with this at 1200px), so the free margin is
+   (100vw - 1024px) / 2 - 20px: 188px at 1440px, just enough for the 176px
+   `index` lattice (ParticleField.tsx), and below it a sliver under the text. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1440px) {
   .pfield {
     display: block;
     position: fixed;
@@ -543,7 +565,7 @@
        positioned as a fraction of THIS rather than of the viewport, so the
        field cannot grow into the text as the window narrows - which is
        exactly what a percentage rail did. */
-    --pf-rail: calc((100vw - 48rem) / 2 - 20px);
+    --pf-rail: calc((100vw - 64rem) / 2 - 20px);
 
     /* Square lattice cell for `index`. Named here so the mood and the marks
        cannot disagree about it. */
@@ -1536,4 +1558,3514 @@ button {
 }
 header nav .glass {
   font-family: inherit;
+}
+
+/* ── /lab/raphael ───────────────────────────────────────────────────────────
+   Raphael's page carries her own palette (the thinking core's cyan, violet and
+   green, and the teal glass of her desktop reply panel), scoped to the page so
+   no site token changes. The page follows the site theme like every Lab page;
+   only the architecture explorer's box wears `.chibi-stage` + `.hud` (dark in
+   both themes, like every canvas on the site). */
+.raphael-page,
+.chibi-stage {
+  --chibi-cyan: #7fe3ff;
+  --chibi-violet: #a57bff;
+  --chibi-green: #78e6aa;
+}
+.chibi-stage {
+  /* The graph is always fully drawn here; the rules below read --graph. */
+  --graph: 1;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgb(30 60 110 / 0.35), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 30%, #0b1426 0%, #060912 60%, #03050a 100%);
+}
+.chibi-stage::before {
+  /* A faint field of points: depth behind her, no image, no JS. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgb(200 230 255 / 0.7), transparent 60%),
+    radial-gradient(1px 1px at 70% 80%, rgb(165 123 255 / 0.6), transparent 60%),
+    radial-gradient(1px 1px at 45% 60%, rgb(127 227 255 / 0.6), transparent 60%);
+  background-size: 140px 140px, 190px 190px, 230px 230px;
+}
+
+/* The architecture explorer: a dark, framed box in the page column, the same
+   shape as the other Lab pages' canvases. The detail panel docks inside it. */
+.chibi-box {
+  height: clamp(30rem, 78svh, 44rem);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+.chibi-box .chibi-panel {
+  top: auto;
+}
+@media (min-width: 640px) {
+  .chibi-box .chibi-panel {
+    top: 1rem;
+    bottom: 1rem;
+    right: 1rem;
+    width: min(360px, calc(100% - 2rem));
+  }
+}
+
+/* Her drawing (SpriteStage): stacked image layers. */
+.chibi-sprite {
+  position: relative;
+  height: 100%;
+  user-select: none;
+}
+.chibi-sprite-layer {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.chibi-glass {
+  --glass-tint: rgb(20 200 190 / 0.13);
+  --glass-rim-hi: rgb(160 245 235 / 0.45);
+  background-image: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.1),
+    rgb(20 200 190 / 0.06) 55%,
+    rgb(6 20 26 / 0.25)
+  );
+}
+
+/* The graph */
+.chibi-world {
+  transition: transform var(--t-page) var(--ease-console);
+}
+.chibi-edge {
+  stroke: rgb(127 227 255 / 0.32);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, var(--graph) * 1.5 - var(--i) * 0.045, 1));
+  transition: stroke 0.25s;
+}
+.chibi-edge[data-on] {
+  stroke: var(--chibi-cyan);
+  stroke-width: 1.6;
+}
+.chibi-stub {
+  stroke: rgb(127 227 255 / 0.2);
+  stroke-width: 1;
+  opacity: var(--graph);
+}
+.chibi-node {
+  color: var(--fg);
+  opacity: clamp(0, calc(var(--graph) * 1.6 - var(--i) * 0.05), 1);
+  transition: opacity 0.3s;
+  outline: none;
+}
+.chibi-graph[data-zoomed] .chibi-node[data-dim] {
+  opacity: 0.3;
+}
+.chibi-node-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--chibi-cyan);
+  background: radial-gradient(circle at 35% 30%, rgb(127 227 255 / 0.28), rgb(8 18 32 / 0.9) 70%);
+  border: 1px solid rgb(127 227 255 / 0.45);
+  box-shadow: 0 0 18px rgb(127 227 255 / 0.22);
+  transition:
+    transform 0.25s var(--ease-console),
+    box-shadow 0.25s;
+}
+.chibi-node:hover .chibi-node-dot,
+.chibi-node:focus-visible .chibi-node-dot,
+.chibi-node[data-on] .chibi-node-dot {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 26px rgb(127 227 255 / 0.5),
+    0 0 0 1px rgb(165 123 255 / 0.5);
+}
+.chibi-node:focus-visible .chibi-node-dot,
+.chibi-core-hit:focus-visible {
+  outline: 2px solid var(--chibi-cyan);
+  outline-offset: 4px;
+}
+.chibi-node-tag,
+.chibi-core-label {
+  color: var(--fg-muted);
+}
+.chibi-node-label {
+  font-size: 13px;
+}
+.chibi-edge[data-dim] {
+  stroke: rgb(127 227 255 / 0.12);
+}
+/* A node's parts, grown out of it when it opens: smaller, and popping in. */
+.chibi-node[data-level='2'],
+.chibi-node[data-level='3'] {
+  animation: chibi-pop 0.35s var(--ease-console) both;
+}
+.chibi-node[data-level='2'] .chibi-node-dot,
+.chibi-node[data-level='3'] .chibi-node-dot {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+.chibi-node[data-level='2'] .chibi-node-label,
+.chibi-node[data-level='3'] .chibi-node-label {
+  font-size: 10px;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: rgb(6 12 24 / 0.7);
+}
+.chibi-branch-edge {
+  stroke: rgb(127 227 255 / 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chibi-branch-edge[data-on] {
+  stroke: var(--chibi-cyan);
+  stroke-dasharray: none;
+}
+@keyframes chibi-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@media (min-width: 640px) {
+  .chibi-node-dot {
+    width: 46px;
+    height: 46px;
+    font-size: 18px;
+  }
+}
+.chibi-hint {
+  color: var(--fg-muted);
+  animation: chibi-pop 0.6s ease both;
+}
+
+/* The detail panel: a bottom sheet on phones, a side panel from 640px */
+.chibi-panel {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 60svh;
+  border-radius: 18px 18px 0 0;
+  animation: chibi-sheet 0.35s var(--ease-console) both;
+}
+@keyframes chibi-sheet {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+}
+@media (min-width: 640px) {
+  .chibi-panel {
+    left: auto;
+    right: 1rem;
+    top: 5rem;
+    bottom: 1rem;
+    width: min(400px, calc(100% - 2rem));
+    max-height: none;
+    border-radius: 18px;
+  }
+}
+.chibi-stat {
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(127 227 255 / 0.14);
+}
+.chibi-step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--chibi-cyan);
+  border: 1px solid rgb(127 227 255 / 0.4);
+}
+.chibi-crumbs {
+  color: var(--fg-muted);
+}
+.chibi-crumbs button {
+  color: var(--chibi-cyan);
+}
+.chibi-crumbs button:hover,
+.chibi-crumbs button:focus-visible {
+  text-decoration: underline;
+}
+.chibi-part {
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid rgb(127 227 255 / 0.14);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.chibi-part:hover,
+.chibi-part:focus-visible {
+  border-color: rgb(127 227 255 / 0.5);
+  background: rgb(127 227 255 / 0.06);
+  outline: none;
+}
+.chibi-part-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: var(--chibi-cyan);
+  border: 1px solid rgb(127 227 255 / 0.4);
+}
+.chibi-tag {
+  border-radius: 999px;
+  border: 1px solid rgb(127 227 255 / 0.25);
+  background: rgb(255 255 255 / 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chibi-world,
+  .chibi-node,
+  .chibi-node-dot {
+    transition: none;
+  }
+  .chibi-node[data-level='2'],
+  .chibi-node[data-level='3'],
+  .chibi-panel,
+  .chibi-hint {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   /open-vocabulary-detection - the semantic architecture scroll story
+   (components/semantic). Everything is scoped `ova-`.
+
+   The page follows the site theme; only the 3D stage wears `.hud` (dark in
+   both themes, like every canvas on the site). Chart colours are tokens so
+   every chart follows light and dark. The camera over the diagram is one CSS
+   transform (.ova-world); scroll never re-renders React per frame.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --ova-hit: #0f7d5c;
+  --ova-wrong: #c4362b;
+  --ova-absent: #7b8492;
+  --ova-old: #8a919c;
+  --ova-new: var(--accent);
+  --ova-loso: #2f6fbf;
+  --ova-faint: color-mix(in srgb, var(--fg-muted) 32%, transparent);
+  --ova-none: color-mix(in srgb, var(--ova-absent) 45%, transparent); /* not found */
+  --ova-offline: #2f6fbf;
+  --ova-query: var(--accent);
+}
+[data-theme='dark'] {
+  --ova-hit: #3ddba0;
+  --ova-wrong: #ff6b5e;
+  --ova-absent: #8d96a3;
+  --ova-old: #7f8894;
+  --ova-loso: #6aa8ff;
+  --ova-offline: #6aa8ff;
+}
+
+html:has(.ova-bleed) {
+  overflow-x: clip;
+}
+.ova-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  margin-top: -3.5rem;
+  margin-bottom: -3.5rem;
+}
+.ova-wrap {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+[data-lane='offline'] {
+  --lane: var(--ova-offline);
+}
+[data-lane='query'] {
+  --lane: var(--ova-query);
+}
+
+.ova-eyebrow,
+.ova-sub,
+.ova-kicker,
+.ova-mono {
+  font-family: var(--font-mono);
+}
+.ova-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ova-sub {
+  margin-bottom: 0.5rem;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.ova-muted {
+  color: var(--fg-muted);
+}
+.ova-faint {
+  color: color-mix(in srgb, var(--fg-muted) 75%, transparent);
+}
+.ova-small {
+  font-size: 13px;
+}
+.ova-h2 {
+  margin-top: 0.4rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ova-h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ova-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bg);
+  background: var(--accent);
+  transition:
+    transform var(--t-fast) var(--ease-console),
+    filter var(--t-fast);
+}
+.ova-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.ova-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+.ova-btn-ghost {
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+.ova-btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ova-bleed kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* -- hero ----------------------------------------------------------------- */
+
+.ova-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: calc(100svh - 4rem);
+  padding-block: 4rem 3rem;
+}
+.ova-h1 {
+  margin-top: 0.9rem;
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 6.4vw, 5rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.ova-hero-lead {
+  margin-top: 1.25rem;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 500;
+}
+.ova-hero-sub {
+  margin-top: 0.6rem;
+  max-width: 44rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+/* The headline numbers: one dark tinted glass panel, cells split by hairlines. */
+.ova-headline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  margin-top: 2.25rem;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 50%),
+    rgb(10 13 18 / 0.72);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 18px 44px -22px rgb(0 0 0 / 0.75);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  color: #e9eef3;
+}
+@media (min-width: 900px) {
+  .ova-headline {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ova-headline > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  padding: 1.15rem 1.3rem 1.25rem;
+  border-left: 1px solid rgb(255 255 255 / 0.07);
+}
+.ova-headline > div:first-child {
+  border-left: 0;
+}
+@media (max-width: 899px) {
+  .ova-headline > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .ova-headline > div:nth-child(n + 3) {
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+  }
+}
+.ova-headline dd {
+  font-size: clamp(1.3rem, 2.3vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.ova-headline dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(233 238 243 / 0.58);
+}
+.ova-hero-context {
+  margin: 1.4rem 0 1.6rem;
+  max-width: 44rem;
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}
+
+/* -- the story: a sticky stage under flowing steps ------------------------- */
+
+.ova-story {
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+.ova-stage {
+  position: sticky;
+  top: 4rem;
+  z-index: 0;
+  height: calc(100svh - 4rem);
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fg-muted) 22%, transparent) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+.ova-steps {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-100svh + 4rem);
+  pointer-events: none;
+}
+.ova-step-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: calc(100svh - 4rem);
+  margin-bottom: 40svh;
+  padding: 0 clamp(16px, 4vw, 56px) 2.5rem;
+}
+.ova-overview {
+  pointer-events: auto;
+  max-width: 44rem;
+  padding: 1.4rem 1.6rem;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ova-overview > p + p {
+  margin-top: 0.6rem;
+}
+.ova-overview .ova-h2 {
+  margin-bottom: 0.8rem;
+  font-size: 1.5rem;
+}
+.ova-lane-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--lane);
+  vertical-align: 1px;
+}
+.ova-step {
+  pointer-events: auto;
+  width: min(760px, 46vw); /* beside the diagram: the focus sits top-left */
+  margin: 0 clamp(16px, 4vw, 56px) 45svh auto;
+  scroll-margin-top: 28svh;
+}
+.ova-step[data-splat] {
+  width: min(480px, 38vw); /* beside the 3D view, which needs the room */
+}
+.ova-steps-end {
+  height: 30svh;
+}
+/* The panel wears the glass material's tokens but not `.glass` itself: the
+   site sets everything inside `.glass` in CMU Typewriter, which would also
+   override KaTeX's fonts in the equations. Long reading stays in the sans. */
+.ova-panel {
+  min-width: 0;
+  padding: 1.35rem 1.4rem 1.3rem;
+  border-radius: 18px;
+  background-color: var(--glass-tint);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-rim-hi),
+    inset 0 0 0 1px var(--glass-rim-lo);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ova-kicker,
+.ova-sub,
+.ova-eyebrow {
+  font-family: 'CMU Typewriter Text', var(--font-mono);
+}
+html[data-ova-ready] .ova-step .ova-panel {
+  opacity: 0.4;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s var(--ease-console),
+    transform 0.45s var(--ease-console);
+}
+html[data-ova-ready] .ova-step[data-active] .ova-panel {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 1023px) {
+  .ova-stage {
+    z-index: 2;
+    height: 42svh;
+    border-bottom: 1px solid var(--border);
+  }
+  .ova-steps {
+    margin-top: 0;
+    pointer-events: auto;
+  }
+  .ova-step-intro {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 1.25rem 16px 2rem;
+  }
+  .ova-step,
+  .ova-step[data-splat] {
+    width: auto;
+    margin: 0 16px 2.5rem;
+    scroll-margin-top: calc(42svh + 4rem + 12px);
+  }
+  .ova-steps-end {
+    height: 10svh;
+  }
+}
+
+.ova-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.ova-kicker [data-lane] {
+  color: var(--lane);
+}
+.ova-title {
+  margin-top: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.ova-lede {
+  margin-top: 0.35rem;
+  font-size: 1.02rem;
+  color: var(--fg-muted);
+}
+.ova-io {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 13.5px;
+}
+.ova-io > div {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.5rem;
+}
+.ova-io dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.ova-summary {
+  color: var(--fg);
+}
+.ova-detail {
+  margin-top: 0.6rem;
+  font-size: 14.5px;
+  color: var(--fg-muted);
+}
+.ova-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.ova-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ova-stat dd {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ova-stat dt {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--fg-muted);
+}
+.ova-algo {
+  margin-top: 1.2rem;
+}
+.ova-algo ol {
+  counter-reset: ova-line;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.ova-algo li {
+  counter-increment: ova-line;
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+}
+.ova-algo li + li {
+  margin-top: 0.3rem;
+}
+.ova-algo li::before {
+  content: counter(ova-line);
+  color: var(--fg-muted);
+}
+.ova-eqs {
+  margin-top: 1.1rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.ova-eq {
+  min-width: 0; /* a grid item: let a long equation scroll, not widen the page */
+}
+.ova-eq-tex {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2rem 0;
+}
+.ova-eq-tex .katex-display {
+  margin: 0.35rem 0;
+}
+.ova-eq-tex .katex {
+  font-size: 1.05em;
+}
+.ova-eq-explain {
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}
+.ova-figure {
+  margin-top: 1.2rem;
+}
+.ova-figure a {
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #000;
+}
+.ova-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.5s var(--ease-console);
+}
+.ova-figure a:hover img {
+  transform: scale(1.025);
+}
+.ova-figure figcaption {
+  margin-top: 0.45rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.ova-chart-block {
+  margin-top: 1.4rem;
+}
+.ova-cites {
+  margin-top: 1.3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.ova-cites ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.ova-cite {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--fg);
+  transition:
+    border-color var(--t-fast),
+    color var(--t-fast),
+    transform var(--t-fast);
+}
+.ova-cite:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* -- the diagram ---------------------------------------------------------- */
+
+.ova-diagram {
+  position: absolute;
+  inset: 0;
+}
+.ova-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition: transform 0.9s var(--ease-console);
+  will-change: transform;
+}
+.ova-lane {
+  position: absolute;
+  border-radius: 18px;
+  border: 1px dashed color-mix(in srgb, var(--lane) 40%, transparent);
+  background: color-mix(in srgb, var(--lane) 5%, transparent);
+  transition: opacity 0.35s;
+}
+.ova-lane-label {
+  position: absolute;
+  left: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lane);
+}
+.ova-lane[data-lane='offline'] .ova-lane-label {
+  bottom: 10px;
+}
+.ova-lane[data-lane='query'] .ova-lane-label {
+  top: 10px;
+}
+.ova-edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.ova-edge-base {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg-muted) 55%, transparent);
+  stroke-width: 1.4;
+  transition:
+    stroke 0.3s,
+    opacity 0.35s;
+}
+.ova-arrow {
+  fill: color-mix(in srgb, var(--fg-muted) 70%, transparent);
+}
+.ova-arrow-on {
+  fill: var(--accent);
+}
+.ova-edge[data-on] .ova-edge-base {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ova-edge[data-dim] .ova-edge-base {
+  opacity: 0.22;
+}
+.ova-edge-flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+  animation: ova-flow 0.9s linear infinite;
+}
+@keyframes ova-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+.ova-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px 11px 15px;
+  border-radius: 12px;
+  /* Dark tinted glass in both themes: a smoked pane with a faint lane tint,
+     a lit top lip and a soft drop. */
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--lane) 9%, rgb(10 13 18 / 0.72));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(255 255 255 / 0.03),
+    0 12px 28px -14px rgb(0 0 0 / 0.7);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  color: #e9eef3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 0.35s var(--ease-console),
+    border-color 0.25s,
+    box-shadow 0.25s,
+    transform var(--t-fast) var(--ease-console);
+}
+.ova-block::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--lane);
+  opacity: 0.8;
+}
+.ova-block:hover {
+  transform: translateY(-2px);
+  border-color: rgb(255 255 255 / 0.16);
+}
+.ova-block-no {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgb(233 238 243 / 0.55);
+}
+.ova-block-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+/* A block's parts (content.json diagram_parts): chips under the title. A
+   part the default query never reads stays muted, struck and dashed, even
+   when its block is lit; only the used part lights up with the block. */
+.ova-block-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.ova-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+}
+.ova-part {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px dashed rgb(233 238 243 / 0.45);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #e9eef3;
+  opacity: 0.4;
+}
+.ova-part[data-used] {
+  border: 1px solid color-mix(in srgb, var(--lane) 70%, transparent);
+  background: color-mix(in srgb, var(--lane) 18%, transparent);
+  opacity: 0.9;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.ova-block[data-state='on'] .ova-part[data-used] {
+  border-color: var(--lane);
+  background: color-mix(in srgb, var(--lane) 42%, transparent);
+  opacity: 1;
+}
+.ova-part-note {
+  margin-left: 0.2em;
+}
+.ova-block[data-state='on'] {
+  border-color: color-mix(in srgb, var(--lane) 85%, white);
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--lane) 18%, rgb(10 13 18 / 0.8));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 0 0 4px color-mix(in srgb, var(--lane) 24%, transparent),
+    0 18px 40px -16px color-mix(in srgb, var(--lane) 45%, rgb(0 0 0 / 0.7));
+}
+.ova-block[data-state='feed'] {
+  opacity: 0.8;
+}
+.ova-block[data-state='dim'] {
+  opacity: 0.34;
+}
+/* On a light ground a faded dark pane reads as grey: keep more of it. */
+[data-theme='light'] .ova-block[data-state='dim'] {
+  opacity: 0.55;
+}
+.ova-diagram[data-focus] .ova-lane {
+  opacity: 0.55;
+}
+.ova-stage[data-splat] .ova-diagram {
+  opacity: 0.12;
+  transition: opacity 0.5s;
+}
+.ova-stage:not([data-splat]) .ova-diagram {
+  transition: opacity 0.5s;
+}
+
+.ova-stage-bar {
+  position: absolute;
+  left: 24px;
+  bottom: 18px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: calc(100% - 48px);
+}
+.ova-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 16px;
+  transition:
+    border-color var(--t-fast),
+    color var(--t-fast),
+    transform var(--t-fast);
+}
+.ova-nav-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.ova-nav-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.ova-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ova-stage-step {
+  overflow: hidden;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ova-stage-step .ova-mono {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+@media (max-width: 1023px) {
+  .ova-stage-bar {
+    left: 8px;
+    bottom: 6px;
+    gap: 0.4rem;
+  }
+  .ova-stage-step {
+    display: none;
+  }
+}
+
+/* -- the 3D interlude ----------------------------------------------------- */
+
+.ova-splat-layer {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #06080c;
+  color: var(--fg);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s var(--ease-console),
+    visibility 0s linear 0.5s;
+}
+.ova-splat-layer[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s var(--ease-console);
+}
+@media (max-width: 1023px) {
+  .ova-splat-layer {
+    border-radius: 0;
+  }
+}
+.ova-splat,
+.ova-splat-view,
+.ova-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.ova-lane-strip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 30; /* above drei Html labels (zIndexRange 20..0) */
+  overflow-x: auto;
+}
+.ova-lane-strip ol {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+}
+.ova-lane-strip li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ova-lane-strip-arrow {
+  width: 10px;
+  height: 1px;
+  background: var(--border);
+}
+.ova-lane-strip button,
+.ova-splat-chips button {
+  min-height: 30px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgb(10 13 17 / 0.6);
+  font-size: 12px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  transition:
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+.ova-lane-strip button:hover,
+.ova-splat-chips button:hover {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.ova-lane-strip button[data-on],
+.ova-splat-chips button[aria-pressed='true'] {
+  color: #06080c;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ova-splat-chips {
+  position: absolute;
+  top: 50px;
+  left: 10px;
+  right: 10px;
+  z-index: 30; /* above drei Html labels (zIndexRange 20..0) */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* Points / Splat: a segmented switch at the view's bottom right. */
+.ova-splat-mode {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 30;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgb(8 10 14 / 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.ova-splat-mode button {
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+}
+.ova-splat-mode button:hover {
+  color: var(--fg);
+}
+.ova-splat-mode button[aria-pressed='true'] {
+  color: #06080c;
+  background: var(--accent);
+}
+.ova-splat-mode button[aria-pressed='true'] .ova-faint {
+  color: inherit;
+  opacity: 0.7;
+}
+.ova-splat-progress {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 31;
+  width: min(340px, calc(100% - 40px));
+  translate: -50% -50%;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgb(8 10 14 / 0.86);
+  font-size: 13px;
+  text-align: center;
+}
+.ova-splat-progress progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: rgb(255 255 255 / 0.1);
+  accent-color: var(--accent);
+}
+.ova-splat-progress progress::-webkit-progress-bar {
+  background: rgb(255 255 255 / 0.1);
+}
+.ova-splat-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+.ova-splat-progress progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.ova-splat-progress-err {
+  top: auto;
+  bottom: 56px;
+  translate: -50% 0;
+}
+.ova-splat-progress-err .ova-btn {
+  min-height: 32px;
+  margin-top: 0.5rem;
+}
+.ova-splat-readout {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 30; /* above drei Html labels (zIndexRange 20..0) */
+  width: min(390px, calc(100% - 20px));
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgb(8 10 14 / 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ova-splat-q {
+  font-weight: 600;
+}
+.ova-splat-shows {
+  margin-top: 0.15rem;
+  color: var(--fg-muted);
+}
+.ova-splat-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.ova-splat-nums div {
+  display: flex;
+  gap: 0.35rem;
+}
+.ova-splat-nums dt {
+  color: var(--fg-muted);
+}
+.ova-splat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  margin-top: 0.6rem;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+.ova-heat {
+  display: inline-block;
+  width: 64px;
+  height: 8px;
+  border-radius: 4px;
+}
+.ova-box-key {
+  display: inline-block;
+  width: 16px;
+  height: 10px;
+  margin-left: 0.4rem;
+  border-radius: 2px;
+}
+.ova-box-key[data-kind='goal'] {
+  border: 2px solid #3ddba0;
+}
+.ova-box-key[data-kind='reject'] {
+  border: 2px dashed #ff6b5e;
+}
+.ova-box-key[data-kind='approach'] {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3ddba0;
+}
+.ova-splat-src {
+  margin-top: 0.4rem;
+  font-size: 11px;
+}
+.ova-box-tag span {
+  display: inline-block;
+  transform: translate(4px, -100%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(6 8 12 / 0.75);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #ff9a91;
+  white-space: nowrap;
+}
+.ova-box-tag span[data-goal] {
+  color: #3ddba0;
+}
+.ova-splat-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 92px 16px 150px;
+}
+.ova-splat-card img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.ova-splat-card-body {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}
+@media (max-width: 1023px) {
+  .ova-lane-strip {
+    display: none;
+  }
+  .ova-splat-chips {
+    top: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ova-splat-readout {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    width: min(300px, calc(100% - 120px)); /* clear the Prev/Next buttons */
+    padding: 0.5rem 0.65rem;
+  }
+  .ova-splat-shows,
+  .ova-splat-nums,
+  .ova-splat-src,
+  .ova-splat-legend,
+  .ova-splat:not([data-loaded]) .ova-splat-readout {
+    display: none;
+  }
+  .ova-splat-card {
+    padding: 48px 12px 64px;
+  }
+}
+
+/* -- charts --------------------------------------------------------------- */
+
+.ova-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ova-axis text,
+.ova-num,
+.ova-threshold-label,
+.ova-row-label,
+.ova-axis-label,
+.ova-note,
+.ova-op-label {
+  font-family: var(--font-mono);
+}
+.ova-axis text {
+  font-size: 10px;
+  fill: var(--fg-muted);
+}
+.ova-axis-label {
+  font-size: 10px;
+  fill: var(--fg-muted);
+}
+.ova-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.ova-zero {
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.ova-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ova-threshold {
+  stroke: var(--fg);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+.ova-threshold-label {
+  font-size: 10px;
+  fill: var(--fg);
+}
+.ova-op {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.ova-op-label {
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+.ova-row-label {
+  font-size: 11px;
+  fill: var(--fg);
+}
+.ova-dot {
+  stroke: var(--bg);
+  stroke-width: 0.8;
+}
+.ova-num {
+  font-size: 10px;
+  fill: var(--fg);
+}
+.ova-strong {
+  font-weight: 600;
+  fill: var(--fg) !important;
+}
+.ova-note {
+  font-size: 10px;
+  font-style: italic;
+  fill: var(--fg-muted);
+}
+.ova-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-top: 0.55rem;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.ova-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ova-key-line {
+  width: 18px;
+  border-top: 2px solid var(--k);
+}
+.ova-key-line[data-dash] {
+  border-top-style: dashed;
+}
+.ova-key-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.ova-chart-foot,
+.ova-contrast-foot {
+  margin-top: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.ova-contrast-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.ova-contrast-grid > .ova-legend {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.ova-contrast figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+  font-size: 12.5px;
+}
+.ova-verdict {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ova-wrong) 50%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ova-wrong);
+  white-space: nowrap;
+}
+.ova-verdict[data-ok] {
+  border-color: color-mix(in srgb, var(--ova-hit) 50%, transparent);
+  color: var(--ova-hit);
+}
+.hud .ova-verdict {
+  --ova-wrong: #ff6b5e;
+  --ova-hit: #3ddba0;
+}
+.ova-table-scroll {
+  overflow-x: auto;
+}
+/* -- held-out sets, absent rates, studies --------------------------------- */
+.ova-stack,
+.ova-hbars,
+.ova-studies {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ova-stack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ova-stack-head .ova-num,
+.ova-studies time,
+.ova-hbar-axis {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ova-stack-bar,
+.ova-hbar-track {
+  display: flex;
+  height: 12px;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg-muted) 10%, transparent);
+}
+.ova-stack-bar span {
+  width: var(--w);
+  height: 100%;
+}
+.ova-stack-bar span + span {
+  border-left: 1px solid var(--bg);
+}
+.ova-stack-bar [data-k='right'] {
+  background: var(--ova-hit);
+}
+.ova-stack-bar [data-k='wrong'] {
+  background: var(--ova-wrong);
+}
+.ova-stack-bar [data-k='none'] {
+  background: var(--ova-none);
+}
+.ova-stack li[data-tuned] .ova-stack-bar {
+  opacity: 0.6;
+}
+.ova-hbar-track span {
+  width: var(--w);
+  min-width: 2px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ova-wrong);
+}
+.ova-hbar-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.ova-stack-sub {
+  margin-top: 0.3rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.ova-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.ova-tag[data-tone='held'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+.ova-tag[data-tone='no'] {
+  border-color: color-mix(in srgb, var(--ova-absent) 50%, transparent);
+}
+.ova-chart-note {
+  margin-top: 0.7rem;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.ova-table-foot {
+  margin-top: 0.9rem;
+}
+.ova-table-foot caption {
+  padding-bottom: 0.35rem;
+  font-size: 12px;
+  text-align: left;
+  color: var(--fg-muted);
+}
+.ova-studies {
+  gap: 0;
+}
+.ova-studies li {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.ova-studies li:first-child {
+  padding-top: 0;
+}
+.ova-studies time {
+  padding-top: 0.1rem;
+  color: var(--fg-muted);
+}
+.ova-study-idea {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ova-study-result {
+  margin-top: 0.2rem;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.ova-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ova-table th,
+.ova-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.ova-table thead th {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.ova-table tbody th {
+  font-weight: 500;
+}
+.ova-table tr[data-on] th {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ova-table .ova-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.ova-cell-bar {
+  display: block;
+  width: var(--w);
+  height: 4px;
+  margin: 0.35rem 0 0.25rem;
+  border-radius: 2px;
+  background: var(--ova-old);
+}
+.ova-cell-bar[data-tone='new'] {
+  background: var(--ova-new);
+}
+.ova-chosen {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ova-ladder-key {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+  font-size: 13px;
+}
+.ova-ladder-key li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.ova-step-badge {
+  min-width: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+  color: var(--fg-muted);
+}
+.ova-step-no {
+  font-size: 11px !important;
+  fill: var(--fg) !important;
+}
+
+/* -- testing, papers, provenance ------------------------------------------ */
+
+.ova-section {
+  padding-block: clamp(4rem, 9vw, 7rem) 0;
+}
+.ova-honesty {
+  margin-top: 1.8rem;
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--status-progress);
+  border-radius: 0 12px 12px 0;
+  background: var(--bg-subtle);
+  font-size: 14.5px;
+}
+.ova-honesty ul {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.ova-test {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin-top: 2.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 1024px) {
+  .ova-test[data-chart] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+  }
+  .ova-test:not([data-chart]) .ova-test-text {
+    max-width: 46rem;
+  }
+}
+.ova-test .ova-summary {
+  margin-top: 0.6rem;
+  line-height: 1.6;
+}
+.ova-test-chart .ova-chart-block {
+  margin-top: 0;
+}
+.ova-test-chart .ova-chart-block + .ova-chart-block {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--border);
+}
+.ova-points {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+.ova-papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.9rem;
+  margin-top: 2rem;
+}
+.ova-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 14px;
+  scroll-margin-top: 6rem;
+  transition:
+    transform var(--t-fast) var(--ease-console),
+    box-shadow var(--t-fast);
+}
+.ova-paper:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-lift);
+}
+.ova-paper:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background-color: var(--accent-soft);
+}
+.ova-paper-venue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.ova-paper-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ova-paper-title a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--t-page) var(--ease-console);
+}
+.ova-paper-title a:hover {
+  background-size: 100% 1px;
+  color: var(--accent);
+}
+.ova-paper-authors {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.ova-paper-role {
+  margin-top: 0.2rem;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ova-paper-blocks {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 12.5px;
+}
+.ova-paper-blocks a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ova-provenance {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 3.5rem 4.5rem;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ova-ready] .ova-step .ova-panel {
+    transform: none;
+  }
+  .ova-edge-flow {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  .ova-block:hover,
+  .ova-paper:hover,
+  .ova-cite:hover {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   /visuomotor-drone-policy (sv-*): the SV-Net story. It shares the semantic
+   page's type, panels, tables and paper cards (.ova-*). The three students
+   read as a progression in every chart, trail and table: narrow data (red),
+   wide starts (amber), wide starts + 11x data (the site's green); the expert
+   is neutral. The 3D stages are dark in both themes and pin those colours.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --sv-expert: #4d5663;
+  --sv-p4_smoke: var(--ova-wrong);
+  --sv-p4_wide: #b7791f;
+  --sv-p4_beta_wide: var(--ova-hit);
+}
+[data-theme='dark'],
+.sv-stage,
+.sv-hero {
+  --sv-expert: #e9eef3;
+  --sv-p4_smoke: #ff6b5e;
+  --sv-p4_wide: #f2b54a;
+  --sv-p4_beta_wide: #3ddba0;
+}
+
+/* -- hero ----------------------------------------------------------------- */
+
+.sv-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: 6rem 3.5rem;
+  background: #07090c;
+  color: #e9eef3;
+}
+.sv-hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sv-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(7 9 12 / 0.92) 0%, rgb(7 9 12 / 0.72) 55%, rgb(7 9 12 / 0.5) 100%),
+    linear-gradient(0deg, rgb(7 9 12 / 0.85) 0%, rgb(7 9 12 / 0) 45%);
+}
+.sv-hero-inner {
+  width: 100%;
+}
+.sv-h1 {
+  max-width: 16ch;
+}
+.sv-hero-sub {
+  margin-top: 1.1rem;
+  max-width: 44rem;
+  font-size: 1.08rem;
+  line-height: 1.6;
+  color: rgb(233 238 243 / 0.78);
+}
+.sv-headline dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+}
+.sv-was {
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgb(233 238 243 / 0.5);
+}
+.sv-was s {
+  text-decoration-thickness: 1.5px;
+}
+.sv-hero-honesty {
+  margin-top: 1rem;
+  max-width: 46rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--status-progress);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgb(233 238 243 / 0.78);
+}
+.sv-hero-cta {
+  margin-top: 1.6rem;
+  border-color: rgb(255 255 255 / 0.22);
+  color: #e9eef3;
+}
+.sv-honesty {
+  margin-top: 3rem;
+}
+.sv-honesty .ova-honesty {
+  margin-top: 0;
+}
+
+/* -- chapters ------------------------------------------------------------- */
+
+.sv-chapter {
+  display: grid;
+  gap: 1.75rem 3rem;
+  align-items: start;
+  padding-block: clamp(4rem, 9vw, 7rem) 0;
+  scroll-margin-top: 4.5rem;
+}
+@media (min-width: 1024px) {
+  .sv-chapter[data-layout='split'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  }
+}
+.sv-full {
+  grid-column: 1 / -1;
+}
+.sv-text-wide {
+  max-width: 52rem;
+}
+.sv-anchor {
+  color: inherit;
+}
+.sv-anchor:hover {
+  color: var(--accent);
+}
+.sv-summary {
+  margin-top: 0.8rem;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+.sv-cites {
+  margin-top: 1.1rem;
+  font-size: 13px;
+}
+.sv-cites a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sv-strong {
+  font-weight: 600;
+}
+
+/* -- videos and their readouts --------------------------------------------- */
+
+.sv-media {
+  margin: 0;
+  min-width: 0;
+}
+.sv-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #07090c;
+  border: 1px solid var(--border);
+}
+.sv-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sv-frame-tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(7 9 12 / 0.7);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #e9eef3;
+  pointer-events: none;
+}
+.sv-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+@media (max-width: 599px) {
+  .sv-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sv-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-top: 0.65rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.sv-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  transition:
+    border-color var(--t-fast),
+    transform var(--t-fast);
+}
+.sv-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.sv-chip:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+.sv-chip:disabled {
+  opacity: 0.5;
+}
+.sv-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 28px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.sv-seg button:hover {
+  color: var(--fg);
+}
+.sv-seg button[aria-pressed='true'],
+.sv-seg button[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.sv-frame .sv-seg {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(7 9 12 / 0.72);
+}
+.sv-frame .sv-seg button,
+.sv-stage .sv-seg button {
+  color: rgb(233 238 243 / 0.7);
+}
+.sv-frame .sv-seg button[aria-pressed='true'],
+.sv-stage .sv-seg button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+.sv-readout {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-readout-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sv-readout-head .ova-sub {
+  margin: 0;
+}
+.sv-readout-num {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--k);
+}
+.sv-readout-svg,
+.sv-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sv-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.sv-tick {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--fg-muted);
+}
+.sv-guide {
+  stroke: var(--fg-muted);
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+.sv-mark {
+  stroke: var(--status-progress);
+  stroke-dasharray: 2 3;
+}
+.sv-mark-label {
+  fill: var(--fg);
+}
+.sv-trace {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sv-head {
+  stroke: var(--fg);
+  stroke-opacity: 0.55;
+}
+.sv-head-dot {
+  fill: var(--k);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+.sv-hist {
+  fill: color-mix(in srgb, var(--k) 10%, transparent);
+  stroke: var(--k);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sv-p99 {
+  stroke: var(--k);
+  stroke-dasharray: 4 3;
+}
+.sv-loss {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 1.5;
+}
+.sv-loss[data-test] {
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.75;
+}
+.sv-chart .ova-legend {
+  display: grid;
+  gap: 0.25rem;
+}
+.sv-chart .ova-legend .ova-faint {
+  margin-left: 0.25rem;
+}
+
+/* -- the network diagram ---------------------------------------------------- */
+
+.sv-net {
+  display: grid;
+  gap: 1rem 2.5rem;
+}
+@media (min-width: 1024px) {
+  .sv-net {
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  }
+  .sv-net-stage {
+    position: sticky;
+    top: calc(50vh - 9rem);
+  }
+}
+.sv-net-stage {
+  align-self: start;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sv-net-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Phones: the diagram stays readable at a fixed width, scrolls sideways, and sticks under the header while its steps pass. */
+@media (max-width: 1023px) {
+  .sv-net-stage {
+    position: sticky;
+    top: 3.75rem;
+    z-index: 2;
+    overflow-x: auto;
+    padding: 0.6rem;
+    background: var(--bg);
+    box-shadow: 0 10px 18px -14px rgb(0 0 0 / 0.5);
+  }
+  .sv-net-svg {
+    min-width: 600px;
+  }
+  .sv-net-steps li {
+    min-height: 30vh;
+  }
+}
+.sv-node rect {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1.2;
+  transition:
+    fill var(--t-fast),
+    stroke var(--t-fast);
+}
+.sv-node[data-kind='state'] rect {
+  stroke-dasharray: 4 3;
+}
+.sv-node text {
+  font-size: 15px;
+  font-weight: 550;
+  fill: var(--fg);
+}
+.sv-node {
+  transition: opacity var(--t-fast);
+}
+.sv-node[data-on] rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.sv-node[data-dim] {
+  opacity: 0.45;
+}
+.sv-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg-muted) 60%, transparent);
+  stroke-width: 1.4;
+  transition: stroke var(--t-fast);
+}
+.sv-edge[data-on] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.sv-arrow {
+  fill: color-mix(in srgb, var(--fg-muted) 80%, transparent);
+}
+.sv-net-steps li {
+  padding: 1rem 0 1rem 1rem;
+  border-left: 2px solid var(--border);
+  transition:
+    border-color var(--t-fast),
+    opacity var(--t-fast);
+}
+@media (min-width: 1024px) {
+  .sv-net-steps li {
+    min-height: 24vh;
+    opacity: 0.55;
+  }
+  .sv-net-steps li[data-on] {
+    opacity: 1;
+  }
+}
+.sv-net-steps li[data-on] {
+  border-color: var(--accent);
+}
+.sv-net-label {
+  font-weight: 600;
+}
+.sv-net-sub {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* -- the training stepper --------------------------------------------------- */
+
+.sv-steps {
+  display: grid;
+  gap: 1.1rem;
+  counter-reset: sv-step;
+}
+.sv-steps li {
+  position: relative;
+  padding: 0 0 0 2.6rem;
+}
+.sv-step-n {
+  position: absolute;
+  top: -0.15rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sv-step-k {
+  font-weight: 600;
+}
+.sv-step-v {
+  margin-top: 0.3rem;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+@media (min-width: 900px) {
+  .sv-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .sv-steps li {
+    padding: 2.8rem 0 0;
+  }
+  .sv-steps li::before {
+    content: '';
+    position: absolute;
+    top: 0.8rem;
+    left: 2.4rem;
+    right: -0.75rem;
+    border-top: 1px dashed var(--border);
+  }
+  .sv-steps li:last-child::before {
+    display: none;
+  }
+}
+.sv-eq {
+  max-width: 46rem;
+}
+
+/* -- the 3D stages ------------------------------------------------------------ */
+
+.sv-stage {
+  position: relative;
+  overflow: hidden;
+  height: clamp(360px, 62vh, 600px);
+  border-radius: 16px;
+  background: #07090c;
+  color: #e9eef3;
+}
+.sv-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.sv-stage-seg {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(7 9 12 / 0.72);
+}
+.sv-stage-seg button[data-k='narrow'][aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--sv-p4_smoke);
+}
+.sv-stage-seg button[data-k='wide'][aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--sv-p4_wide);
+}
+.sv-stage-note {
+  position: absolute;
+  left: 0.85rem;
+  bottom: 0.7rem;
+  right: 0.85rem;
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.7);
+  pointer-events: none;
+}
+.sv-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.6);
+}
+.sv-cover {
+  position: relative;
+  height: 100%;
+}
+.sv-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+}
+.sv-replay > .sv-cover img {
+  height: auto;
+  border-radius: 14px;
+}
+.sv-cover-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 2.5rem 1rem 3rem;
+  background: linear-gradient(0deg, rgb(7 9 12 / 0.92), rgb(7 9 12 / 0));
+  color: #e9eef3;
+}
+.sv-cover-bar .ova-muted {
+  color: rgb(233 238 243 / 0.65);
+}
+.sv-replay {
+  margin-top: 1rem;
+  border-radius: 18px;
+}
+.sv-replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.sv-replay-grid {
+  display: grid;
+  gap: 0.9rem;
+}
+@media (min-width: 1024px) {
+  .sv-replay-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.sv-replay-key {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.85rem;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 12px;
+  color: rgb(233 238 243 / 0.85);
+  pointer-events: none;
+}
+.sv-replay-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sv-replay-side {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+}
+.sv-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 14px;
+}
+.sv-pick button {
+  border-radius: 10px;
+  min-height: 34px;
+  justify-content: flex-start;
+}
+.sv-pick .ova-key-dot,
+.sv-replay-key .ova-key-dot {
+  background: var(--k);
+}
+.sv-clock[hidden],
+.sv-replay-side[hidden] {
+  display: none;
+}
+.sv-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.9rem;
+}
+.sv-clock input[type='range'] {
+  flex: 1 1 12rem;
+  accent-color: var(--accent);
+}
+.sv-clock-t {
+  min-width: 4.5rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+.sv-off-tag {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--k);
+  background: rgb(7 9 12 / 0.8);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--k);
+  white-space: nowrap;
+}
+
+/* -- tables, details --------------------------------------------------------- */
+
+.sv-table-wrap {
+  margin-top: 1.6rem;
+}
+.sv-table caption {
+  text-align: left;
+}
+.sv-table th[scope='row'] {
+  white-space: nowrap;
+}
+.sv-bounds {
+  min-width: 15rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sv-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--k);
+  vertical-align: 0.05em;
+}
+.sv-notes {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.8rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+.sv-details {
+  margin-top: 1.4rem;
+}
+.sv-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.sv-details img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.7rem;
+  border-radius: 10px;
+}
+
+/* -- the card from one story to the next (both pages) ---------------------- */
+
+.story-next {
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+.story-card {
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  padding: 0.8rem;
+  border-radius: 18px;
+  transition:
+    transform var(--t-fast) var(--ease-console),
+    box-shadow var(--t-fast);
+}
+@media (min-width: 700px) {
+  .story-card {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+.story-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-lift);
+}
+.story-card-media {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 16 / 9;
+  background: #07090c;
+}
+.story-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--t-page) var(--ease-console);
+}
+.story-card:hover .story-card-media img {
+  transform: scale(1.03);
+}
+.story-card-body {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem 0.4rem 0;
+}
+.story-card-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.story-card-text {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   Telemetry layer - docs/REDESIGN-TELEMETRY.md, phase R1.
+
+   Instrument furniture: a hairline grid, CAD corner brackets, a filled
+   primary button and the readout rail. All of it is CSS on server
+   components, so it costs 0 KB of JavaScript on any route. Everything here
+   except `.btn-primary` is decoration and is `aria-hidden` at the call site.
+   --------------------------------------------------------------------------- */
+
+/* Hairline grid. `--grid-size` sets the pitch; a major line every 4 cells. */
+@utility hud-grid {
+  --grid-size: 32px;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    var(--grid-size) var(--grid-size),
+    var(--grid-size) var(--grid-size),
+    calc(var(--grid-size) * 4) calc(var(--grid-size) * 4),
+    calc(var(--grid-size) * 4) calc(var(--grid-size) * 4);
+}
+
+@layer components {
+  /* The primary action: filled accent, the one solid button on a screen.
+     Glass stays the default for everything else. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, white) inset;
+    transition:
+      transform var(--t-fast) var(--ease-console),
+      box-shadow var(--t-fast) var(--ease-console);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 60%, white) inset,
+      0 6px 24px -6px var(--accent);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* HudFrame: four CAD corner brackets drawn by one pseudo-element (eight
+     gradients), plus an optional hairline border. `--bracket` is arm length. */
+  .hud-frame {
+    --bracket: 14px;
+    --bracket-c: var(--accent);
+    position: relative;
+  }
+  .hud-frame[data-tone='copper'] {
+    --bracket-c: var(--copper);
+  }
+  .hud-frame[data-tone='muted'] {
+    --bracket-c: var(--hud-text);
+  }
+  .hud-frame[data-outline] {
+    outline: 1px solid color-mix(in srgb, var(--bracket-c) 18%, transparent);
+    outline-offset: -1px;
+  }
+  .hud-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --b: var(--bracket-c);
+    background:
+      linear-gradient(var(--b), var(--b)) top left / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) top left / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) top right / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) top right / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) bottom left / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) bottom left / 1px var(--bracket),
+      linear-gradient(var(--b), var(--b)) bottom right / var(--bracket) 1px,
+      linear-gradient(var(--b), var(--b)) bottom right / 1px var(--bracket);
+    background-repeat: no-repeat;
+    opacity: 0.8;
+  }
+
+  /* TelemetryRail: a column of mono label/value readouts. Each value is a
+     vertical strip of pre-computed readings; the animation steps the strip so
+     the numbers tick with no JavaScript. `steps(n)` over a -n offset shows
+     readings 0..n-1 and wraps, so the strip needs no duplicate first item.
+     Under reduced motion it holds on the first reading. */
+  .telemetry-rail {
+    display: grid;
+    align-content: start;
+    align-self: start;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.2;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .telemetry-rail-group {
+    display: grid;
+    gap: 0.2rem;
+    padding-block: 0.4rem;
+    border-top: 1px solid var(--grid-line);
+  }
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: 3.2em auto;
+    gap: 0.75em;
+  }
+  .telemetry-label {
+    opacity: 0.6;
+  }
+  .telemetry-value {
+    height: 1.2em;
+    overflow: hidden;
+    text-align: right;
+  }
+  .telemetry-strip {
+    display: flex;
+    flex-direction: column;
+  }
+  .telemetry-strip > span {
+    height: 1.2em;
+  }
+  .telemetry-row[data-live] .telemetry-value {
+    color: var(--accent);
+  }
+}
+
+@keyframes telemetry-tick {
+  to {
+    transform: translateY(calc(var(--n) * -1.2em));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .telemetry-strip {
+    animation: telemetry-tick var(--dur, 4s) steps(var(--n)) infinite;
+    animation-delay: var(--delay, 0s);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Home hero - docs/REDESIGN-TELEMETRY.md, phase R2.
+
+   Chapter one of the stage. Text on the left in static HTML; `HeroVisual`
+   fills the section behind it (poster first, then the live canvas). The
+   visual is masked out toward the left so the name always sits on plain
+   background, whatever the scene happens to be doing under it.
+   --------------------------------------------------------------------------- */
+
+.chapter-hero {
+  position: relative;
+  /* Stack mode (phones, no scroll timelines, reduced motion): a first screen
+     of its own. The stage rules below override this when they apply. */
+  min-height: 86svh;
+  display: flex;
+  align-items: center;
+}
+
+/* The layout's <main> is a 64rem column on every route, and the stage lives
+   inside it. The hero alone breaks out to the full viewport width: the visual
+   runs edge to edge, and the text gets a 72rem column. `overflow-x: clip` on
+   <html> (base layer) stops the half-scrollbar overshoot of 100vw from
+   becoming a sideways scroll; `clip`, unlike `hidden`, leaves sticky alone. */
+.hero-visual {
+  position: absolute;
+  inset: 0;
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+}
+
+@media (min-width: 900px) {
+  .hero-visual {
+    /* Right ~60% of the viewport, faded in from its left edge. */
+    left: calc(50% - 50vw + 40vw);
+    opacity: 1;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 38%),
+      linear-gradient(to bottom, #000 70%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 38%),
+      linear-gradient(to bottom, #000 70%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+
+.hero-poster,
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 900ms var(--ease-console);
+}
+/* The poster is the FALLBACK, not a placeholder. Shown on every load, it was
+   the page's LCP element (measured 2026-12-15) - a 70 KB image deciding the
+   metric instead of the name. So on the normal path the live scene fades in
+   over empty space, and the poster appears only when the scene will not run:
+   reduced motion (CSS alone, no JS needed), or HeroVisual setting
+   `data-fallback` (no WebGL2, data saver, a shader that will not link, a lost
+   context). No background-image is applied otherwise, so nothing downloads. */
+.hero-poster {
+  background: center / cover no-repeat;
+}
+.hero-visual[data-fallback] .hero-poster {
+  background-image: url('/images/hero-terrain-dark-960.webp');
+}
+[data-theme='light'] .hero-visual[data-fallback] .hero-poster {
+  background-image: url('/images/hero-terrain-light-960.webp');
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-poster {
+    background-image: url('/images/hero-terrain-dark-960.webp');
+  }
+  [data-theme='light'] .hero-poster {
+    background-image: url('/images/hero-terrain-light-960.webp');
+  }
+}
+.hero-canvas {
+  opacity: 0;
+}
+.hero-visual[data-live] .hero-canvas {
+  opacity: 1;
+}
+.hero-visual[data-live] .hero-poster {
+  opacity: 0;
+}
+
+.chapter-hero .chapter-body {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 900px) {
+  /* Wide chapters (the hero, the lab) break out of <main>'s 64rem. */
+  .chapter-wide .chapter-body {
+    flex: none;
+    width: min(72rem, 100vw - 3rem);
+    max-width: none;
+    margin-inline: calc(50% - min(36rem, 50vw - 1.5rem)) 0;
+  }
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5rem;
+}
+@media (min-width: 1100px) {
+  .hero {
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  }
+}
+
+.hero-rail,
+.hero-socials {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .hero-rail {
+    display: grid;
+  }
+  .hero-socials {
+    display: flex;
+  }
+}
+
+.hero-copy h1 {
+  /* Display type is set tight; keep the descender of the second line clear
+     of the role line. */
+  margin-bottom: 1.1rem;
+}
+.hero-role {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero-lede {
+  margin-top: 0.9rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+
+.hero-socials {
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--grid-line);
+}
+.hero-socials a {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: var(--fg-muted);
+  transition: color var(--t-fast) var(--ease-console);
+}
+.hero-socials a:hover {
+  color: var(--accent);
+}
+
+/* On the stage, the visual tilts back into a floor as chapter one hands off -
+   the "terrain flattens" beat from the reference video. Pure scroll-driven
+   CSS over the chapter's own slice of the stage timeline. */
+@keyframes hero-tilt {
+  to {
+    transform: perspective(1100px) rotateX(42deg) translateY(10%) scale(1.08);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+    /* `.chapter-hero` is later in the file than `.chapter`, so its stack-mode
+       `position: relative` would win and unpin the hero - restore it here. */
+    .chapter-hero {
+      position: absolute;
+      min-height: 0;
+    }
+    .hero-visual {
+      transform-origin: 50% 85%;
+      animation: hero-tilt linear both;
+      animation-timeline: --stage;
+      animation-range: var(--ch-from) var(--ch-to);
+    }
+  }
+}
+
+/* Mascot take-off (R2) - see `takeoff` in components/Mascot.tsx.
+   At rest the craft is parked over the hero's chip (~72vw, ~54vh) instead of
+   on the lap's start point, which now falls on the hero lede. The offsets are
+   that target minus the lap start, written in the orbit's own units so they
+   hold at every viewport: the lap starts at theta 133.2deg on a -20deg tilted
+   ellipse, i.e. (-0.6433a + 0.2493b, 53vh + 0.2341a - 0.2549b) from the stage
+   centre line. It joins the orbit by 70% of chapter one, ahead of the push. */
+@keyframes mascot-takeoff {
+  from {
+    translate:
+      calc(22vw + var(--orbit-a) * 0.6433 - var(--orbit-b) * 0.2493)
+      calc(1vh - var(--orbit-a) * 0.2341 + var(--orbit-b) * 0.2549);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+    .mascot {
+      animation: mascot-takeoff ease-in-out both;
+      animation-timeline: --stage;
+      animation-range: var(--takeoff-from) var(--takeoff-to);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Lab cards - docs/REDESIGN-TELEMETRY.md, phase R3. See LabGrid.tsx.
+
+   Layout: one column on phones, two from 640px. Inside the pinned home
+   stage (`lab-grid-compact`) a chapter must fit one screen, so 900-1279px
+   uses short horizontal cards and 1280px+ puts all four in a row.
+   --------------------------------------------------------------------------- */
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .lab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lab-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-subtle) 72%, transparent);
+  transition:
+    border-color var(--t-fast) var(--ease-console),
+    box-shadow var(--t-fast) var(--ease-console),
+    transform var(--t-fast) var(--ease-console);
+}
+.lab-card:hover,
+.lab-card:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 10px 32px -12px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateY(-2px);
+}
+
+.lab-media {
+  --bracket: 10px;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 70%, #000 30%);
+}
+[data-theme='light'] .lab-media {
+  background: color-mix(in srgb, var(--bg-subtle) 80%, var(--fg) 4%);
+}
+.lab-poster,
+.lab-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 700ms var(--ease-console);
+}
+.lab-poster {
+  background: center / cover no-repeat;
+}
+.lab-media[data-fallback] .lab-poster {
+  background-image: var(--poster-dark);
+}
+[data-theme='light'] .lab-media[data-fallback] .lab-poster {
+  background-image: var(--poster-light);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-poster {
+    background-image: var(--poster-dark);
+  }
+  [data-theme='light'] .lab-poster {
+    background-image: var(--poster-light);
+  }
+}
+.lab-canvas {
+  opacity: 0;
+}
+.lab-media[data-live] .lab-canvas {
+  opacity: 1;
+}
+
+.lab-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.8rem 0.25rem 0.1rem;
+}
+.lab-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.lab-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lab-tag {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lab-caption {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.lab-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.lab-card:hover .lab-action svg {
+  transform: translateX(2px);
+}
+.lab-action svg {
+  transition: transform var(--t-fast) var(--ease-console);
+}
+
+/* The home chapter's version: wide column, one screen tall. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .lab-grid-compact .lab-card {
+    flex-direction: row;
+    gap: 0.9rem;
+  }
+  .lab-grid-compact .lab-media {
+    flex: 0 0 44%;
+    aspect-ratio: 4 / 3;
+  }
+  .lab-grid-compact .lab-body {
+    padding: 0.1rem 0;
+  }
+}
+@media (min-width: 1280px) {
+  .lab-grid-compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A wide card (Raphael on /lab): full row from 640px, picture beside the text. */
+.lab-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center 12%;
+  padding-top: 0.5rem;
+}
+.lab-media[data-still] {
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 35%, rgb(30 60 110 / 0.45), transparent 70%),
+    #060912;
+}
+@media (min-width: 640px) {
+  .lab-grid > li.lab-wide {
+    grid-column: 1 / -1;
+  }
+  .lab-wide .lab-card {
+    flex-direction: row;
+    gap: 1.1rem;
+  }
+  .lab-wide .lab-media {
+    flex: 0 0 50%;
+  }
+  .lab-wide .lab-body {
+    padding: 0.4rem 0.25rem;
+  }
+}
+
+/* /lab/raphael "Two bodies": the 2D sprite and the 3D viewer side by side. */
+.looks-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-subtle) 60%, transparent);
+}
+.looks-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 8px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, rgb(30 60 110 / 0.4), transparent 75%), #050810;
+}
+.looks-sprite {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  height: 96%;
+  transform: translateX(-50%);
+}
+.looks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 0.25rem 0.1rem;
+}
+.looks-credit {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.vrm-view {
+  position: absolute;
+  inset: 0;
+}
+.vrm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.vrm-canvas:active {
+  cursor: grabbing;
+}
+.vrm-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 1.25rem;
+}
+.vrm-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  filter: saturate(0.85);
+}
+.vrm-load {
+  position: relative;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--chibi-cyan) 60%, transparent);
+  background: color-mix(in srgb, #050810 70%, transparent);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--chibi-cyan);
+  cursor: pointer;
+  transition: box-shadow var(--t-fast) var(--ease-console);
+}
+.vrm-load:hover,
+.vrm-load:focus-visible {
+  box-shadow: 0 0 0 1px var(--chibi-cyan), 0 0 22px -6px var(--chibi-cyan);
+}
+.vrm-load:disabled {
+  cursor: progress;
+}
+.vrm-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.75rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   /explore flight instruments - docs/REDESIGN-TELEMETRY.md, phase R4.
+   See explore/hud/FlightHud.tsx. The world is always dark, so these use
+   fixed colours, like the rest of the explore overlay.
+   --------------------------------------------------------------------------- */
+
+.fhud {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  z-index: 5;
+}
+
+.fhud-tape {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  width: min(320px, 44%);
+  height: 30px;
+  translate: -50% 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  border-bottom: 1px solid rgba(140, 200, 190, 0.25);
+}
+.fhud[data-flying] .fhud-tape {
+  opacity: 1;
+}
+/* A marker's panel opens at the top centre: the tape and the other markers'
+   tags step back while it is being read. */
+.fhud[data-reading] .fhud-tape {
+  opacity: 0;
+}
+.fhud[data-reading] .fhud-callout {
+  visibility: hidden;
+}
+.fhud-tape-strip {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  will-change: transform;
+}
+/* Each tick is a zero-width anchor: the line is ::before, the label (if
+   any) is the span's own text, centred above it. */
+.fhud-tick {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 11px;
+  font-size: 10px;
+  line-height: 1;
+  color: #8fb9b0;
+  white-space: nowrap;
+}
+.fhud-tick::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 5px;
+  background: rgba(143, 185, 176, 0.45);
+}
+.fhud-tick-major::before {
+  height: 9px;
+  background: rgba(143, 185, 176, 0.85);
+}
+.fhud-tick[data-cardinal] {
+  color: #3ddba0;
+  font-weight: 600;
+}
+.fhud-tape-caret {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-bottom-color: #e8a23a;
+}
+
+.fhud-callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.15rem 0.45rem;
+  /* Anchored by its bottom centre, just above the marker. */
+  translate: -50% -100%;
+  opacity: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #e8eef0;
+  background: rgba(11, 14, 17, 0.62);
+  border-left: 2px solid #3ddba0;
+  will-change: transform, opacity;
+}
+.fhud-callout:not([data-kind='project']) {
+  border-left-color: #e0a458;
+}
+.fhud-callout-dist {
+  color: #8fb9b0;
+  font-size: 10px;
+}
+
+.fhud-map {
+  --bracket: 8px;
+  --bracket-c: rgba(61, 219, 160, 0.7);
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  width: 150px;
+  height: 150px;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.fhud[data-flying] .fhud-map {
+  opacity: 1;
+}
+.fhud-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fhud-map[data-raised] {
+  bottom: 3.75rem;
+}
+@media (max-width: 640px) {
+  .fhud-map {
+    width: 110px;
+    height: 110px;
+  }
 }

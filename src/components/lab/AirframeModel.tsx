@@ -1,7 +1,10 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
+import type { Group } from 'three';
+import { DRONE_COMPONENTS, getComponent } from '@/lib/drone';
 import { SchematicModel } from '../explore/LoadedModel';
 import { Airframe, CameraFrustum } from './Airframe';
 
@@ -20,6 +23,35 @@ const ACCENT = '#3ddba0';
  * measurements, not placements. Re-measure if the CAD changes.
  */
 const SPAN = 0.3313921;
+
+/**
+ * Exploded-view offsets in the model's own frame. The model sits inside a
+ * half-turn about Y (see "Why it is turned round"), so scene x and z flip.
+ */
+const MODEL_OFFSETS: Record<string, readonly [number, number, number]> =
+  Object.fromEntries(
+    DRONE_COMPONENTS.map((c) => [c.id, [-c.explode[0], c.explode[1], -c.explode[2]] as const]),
+  );
+
+const CAMERA_OFFSET = getComponent('depth-camera')?.explode ?? [0, 0, 0];
+
+/** Moves its children by `offset` x the current explode amount, each frame. */
+export function ExplodeFollow({
+  offset,
+  explode,
+  children,
+}: {
+  offset: readonly [number, number, number];
+  explode: { readonly current: number };
+  children: React.ReactNode;
+}) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    const e = explode.current;
+    group.current?.position.set(offset[0] * e, offset[1] * e, offset[2] * e);
+  });
+  return <group ref={group}>{children}</group>;
+}
 
 /** Front face of the Gemini 336 in scene coordinates (measured from the CAD). */
 const LENS: [number, number, number] = [0, 0.0056, 0.1015];
@@ -51,7 +83,10 @@ export function AirframeModel({
   spin,
   selected,
   instant,
+  explode,
 }: {
+  /** 0 assembled .. 1 fully apart, eased by the scene. */
+  explode: { readonly current: number };
   spin: boolean;
   /** Component id from src/lib/drone.ts - lit up, with the rest faded. */
   selected: string | null;
@@ -70,9 +105,13 @@ export function AirframeModel({
           spin={spin}
           highlight={selected}
           instant={instant}
+          explodeOffsets={MODEL_OFFSETS}
+          explode={explode}
         />
       </group>
-      <CameraFrustum position={LENS} />
+      <ExplodeFollow offset={CAMERA_OFFSET} explode={explode}>
+        <CameraFrustum position={LENS} />
+      </ExplodeFollow>
     </Suspense>
   );
 }

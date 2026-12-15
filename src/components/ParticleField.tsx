@@ -59,16 +59,16 @@ const COUNT: Record<Mood, number> = {
  * Marks are placed as a fraction of `--pf-rail`, the custom property the
  * stylesheet derives from the actual free margin:
  *
- *   --pf-rail: calc((100vw - 48rem) / 2 - 20px)
+ *   --pf-rail: calc((100vw - 64rem) / 2 - 20px)
  *
- * 48rem is the reading column (`max-w-3xl` on `<main>`), so this is literally
+ * 64rem is the page column (`max-w-5xl` on `<main>`), so this is literally
  * "the space left over beside the text, minus a 20px gap". Percentages were
  * the bug: an 11%-then-15% rail is fine at 1440px and sits ON the paragraph at
  * 1000px, because the margin shrinks with the viewport while a percentage of
  * the viewport grows into it. The guarantee that the field never touches the
  * reading column is now geometric rather than a number that happened to work
  * on the machine it was tuned on. `globals.css` also raises the enabling
- * breakpoint to 1200px, below which the margin is too thin to be worth it.
+ * breakpoint to 1440px, below which the margin is too thin to be worth it.
  *
  * Left-rail marks are positioned with `left`, right-rail marks with `right`,
  * each measured from its own edge - so the two rails mirror exactly and
@@ -78,7 +78,7 @@ const COUNT: Record<Mood, number> = {
 /**
  * `index` lattice geometry. The cell is a SQUARE and the rail holds a whole
  * number of them: 4 columns of 44px = 176px, which fits inside `--pf-rail`
- * even at the 1200px breakpoint (196px there). Sizing the lattice as a
+ * even at the 1440px breakpoint (188px there). Sizing the lattice as a
  * percentage produced non-square cells and a sliced column at the inner edge,
  * which is the one thing a grid must never have - a partial cell reads as a
  * clipping bug, not as a grid.

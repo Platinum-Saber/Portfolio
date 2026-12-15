@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { DroneComponent } from '@/lib/drone';
+import { ExplodeFollow } from './AirframeModel';
 
 /**
  * A numbered marker pushed clear of the airframe, with a leader line back to
@@ -19,7 +20,13 @@ export function Hotspot({
   active,
   dimmed = false,
   onSelect,
+  explode,
+  exploded,
 }: {
+  /** Eased 0..1: the marker rides along with its part. */
+  explode: { readonly current: number };
+  /** The view is (heading) apart: show what the part is wired to. */
+  exploded: boolean;
   component: DroneComponent;
   index: number;
   active: boolean;
@@ -36,7 +43,7 @@ export function Hotspot({
   }, [component.position, component.marker]);
 
   return (
-    <group>
+    <ExplodeFollow offset={component.explode} explode={explode}>
       <line>
         <primitive object={leader} attach="geometry" />
         <lineBasicMaterial
@@ -58,6 +65,9 @@ export function Hotspot({
 
       <group position={component.marker}>
         <Html center zIndexRange={[20, 0]}>
+          {/* Relative box the size of the button, so `center` still centres
+              the number and the wire label hangs off its right side. */}
+          <div className="relative">
           <button
             type="button"
             onClick={() => onSelect(component.id)}
@@ -80,8 +90,25 @@ export function Hotspot({
           >
             {index + 1}
           </button>
+          {exploded && component.wire && (
+            // Beside the marker rather than under it, so the number stays
+            // the tap target. Text, not a tooltip: it is the point of the
+            // exploded view, and has to be readable without hovering.
+            <span
+              className="pointer-events-none absolute top-1/2 left-full ml-2 w-max max-w-[13rem] -translate-y-1/2 rounded-md px-2 py-1 font-mono text-[10px] leading-snug"
+              style={{
+                color: '#cfe9e0',
+                backgroundColor: 'rgba(14, 17, 20, 0.85)',
+                borderLeft: '2px solid #e8a23a',
+                opacity: dimmed ? 0.45 : 1,
+              }}
+            >
+              {component.wire}
+            </span>
+          )}
+          </div>
         </Html>
       </group>
-    </group>
+    </ExplodeFollow>
   );
 }

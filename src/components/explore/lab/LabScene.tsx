@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
 import { Html } from '@react-three/drei';
@@ -378,6 +379,7 @@ export function LabScene(props: {
          screens glow costs nothing; over-lighting it costs the whole set. */
       scene={{ environmentIntensity: 0.75 }}
     >
+      <ContextLossGuard />
       <color attach="background" args={['#05070a']} />
       <Rig {...props} reducedMotion={reducedMotion} />
     </Canvas>

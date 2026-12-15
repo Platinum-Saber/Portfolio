@@ -160,7 +160,7 @@ export default function SobelPage() {
           two triangles and one shader; a scene graph would have added the best
           part of a megabyte to save about forty lines. The{' '}
           <Link
-            href="/lab"
+            href="/lab/drone"
             className="underline underline-offset-2"
             style={{ color: 'var(--accent)' }}
           >
@@ -204,7 +204,7 @@ export default function SobelPage() {
           FPGA version
         </Link>
         <Link
-          href="/lab"
+          href="/lab/drone"
           className="glass glass-btn glass-press inline-flex items-center gap-2 px-3.5 py-1.5"
           style={{ color: 'var(--accent)' }}
         >

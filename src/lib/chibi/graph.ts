@@ -1,5 +1,5 @@
 /**
- * Everything /chibi-agent says, in one place: the architecture as a tree. The
+ * Everything /lab/raphael says, in one place: the architecture as a tree. The
  * scroll story, the node graph, the detail panel and the plain-HTML deep dive
  * (no JS, crawlers) all render from this module, so they cannot drift apart.
  *

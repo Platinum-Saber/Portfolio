@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/lab/sobel',
     '/lab/ascilam',
     '/lab/keeper',
+    '/lab/raphael',
     '/explore',
     '/open-vocabulary-detection',
     '/visuomotor-drone-policy',

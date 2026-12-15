@@ -33,7 +33,7 @@ type Size = { w: number; h: number; desktop: boolean };
  *
  * Per scroll frame this only reads rects and compares indices; React renders
  * when the step (or the relevancy step's half) changes. Same approach as the
- * /chibi-agent story: a rAF-throttled listener, no scroll library.
+ * /lab/raphael story: a rAF-throttled listener, no scroll library.
  *
  * Reduced motion: the camera never moves (the whole diagram stays in view and
  * the highlight switches in place), and the 3D view does not orbit by itself.

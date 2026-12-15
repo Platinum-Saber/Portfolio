@@ -15,7 +15,7 @@ const QUIET: CoreInput = { thinking: false, speaking: false, level: 0 };
 const NONE: string[] = [];
 
 /**
- * The /chibi-agent scroll story. One sticky stage, one timeline (see
+ * The /lab/raphael scroll story. One sticky stage, one timeline (see
  * lib/chibi/timeline.ts): Raphael with her capabilities orbiting her, a zoom
  * into her head where the thinking core thinks and then speaks, and the core
  * settling in the middle of the architecture, a tree you can walk into.
@@ -113,7 +113,7 @@ export function ChibiStory() {
     return () => window.removeEventListener('keydown', onKey);
   }, [path, open]);
 
-  // Deep links (/chibi-agent#voice/cloned). Each node has a real anchor where
+  // Deep links (/lab/raphael#voice/cloned). Each node has a real anchor where
   // the graph is fully drawn (below), so the browser can jump there by itself;
   // this repeats the jump after hydration, which can reset the scroll, then
   // opens the node. The orbit chips use the same route.

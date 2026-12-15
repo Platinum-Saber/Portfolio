@@ -1,5 +1,5 @@
 /**
- * Builds Raphael's web sprite set for /chibi-agent from the casual-coat image
+ * Builds Raphael's web sprite set for /lab/raphael from the casual-coat image
  * pack her desktop overlay runs on (Chibi-Agent `svg-rig`, chibi_overlay/sprites.py).
  *
  * Run by hand with `node scripts/sync-raphael.mjs [packDir]`. The output is

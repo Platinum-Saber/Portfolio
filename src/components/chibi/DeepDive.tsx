@@ -1,60 +1,42 @@
-import { MEASURED_ON, intro, roots, type ChibiNode } from '@/lib/chibi/graph';
+import { MEASURED_ON, roots, type ChibiNode } from '@/lib/chibi/graph';
 
 /**
- * Everything the scroll story shows, as plain HTML: the fallback for when the
- * graph cannot be shown (no JS, or the story failed to start). It is always in
- * the server HTML, so crawlers and no-JS visitors get every word, and hidden by
- * CSS once ChibiStory has mounted (`html[data-chibi-ready]`, globals.css), so a
- * working page shows the graph only. Rendered from the same tree as the graph
- * (parts nest under their node), so the two always agree.
+ * Every part of the explorer above, as plain HTML in a closed <details>: the
+ * technical depth CLAUDE.md asks to keep optional. It is always in the server
+ * HTML, so crawlers and visitors without JS or WebGL get every word. Rendered
+ * from the same tree as the graph (parts nest under their node), so the two
+ * always agree.
  */
 export function DeepDive() {
   return (
-    <div className="chibi-deep-dive mt-16 space-y-14">
-      <noscript>
-        <div className="mb-10">
-          <p className="font-mono text-xs tracking-[0.18em] text-[var(--accent)] uppercase">{intro.eyebrow}</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{intro.title}</h1>
-          <p className="mt-2 text-lg">{intro.subtitle}</p>
-          <p className="mt-3 text-[var(--fg-muted)]">{intro.body}</p>
-        </div>
-      </noscript>
+    <details className="raphael-details mt-6 rounded-[14px] border border-[var(--border)] px-5 py-4">
+      <summary className="cursor-pointer font-medium">
+        Every part, in detail
+        <span className="ml-2 text-sm font-normal text-[var(--fg-muted)]">
+          the same map as text, with the numbers
+        </span>
+      </summary>
 
-      <header>
-        <p className="font-mono text-xs tracking-[0.18em] text-[var(--accent)] uppercase">The whole system</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">How she is built</h2>
-        <p className="mt-3 leading-relaxed text-[var(--fg-muted)]">
-          Four always-on programs (her body, the agent, the voice and the language model) around one turn loop,
-          plus a cat, a webcam reader and Raphael Studio that join when wanted.
-          Each part below is a node in the graph above. {MEASURED_ON}
-        </p>
-        <nav aria-label="Parts" className="mt-4 flex flex-wrap gap-1.5">
+      <div className="mt-5 space-y-10">
+        <p className="text-sm leading-relaxed text-[var(--fg-muted)]">{MEASURED_ON}</p>
+        <nav aria-label="Parts" className="flex flex-wrap gap-1.5">
           {roots.map((n) => (
             <a key={n.id} href={`#about-${n.id}`} className="glass-chip px-2.5 py-1 font-mono text-xs">
               {n.label}
             </a>
           ))}
         </nav>
-      </header>
 
-      {roots.map((n) => (
-        <Part key={n.id} node={n} anchor={`about-${n.id}`} depth={0} />
-      ))}
-
-      <section aria-labelledby="about-voice-note">
-        <h2 id="about-voice-note" className="text-lg font-semibold">A note on her voice</h2>
-        <p className="mt-2 leading-relaxed text-[var(--fg-muted)]">
-          Her voice is cloned from a character’s original lines and is used for personal purposes on one machine
-          only. It is never published, so no audio of her is included on this page: the speaking core above is
-          driven by a made-up level.
-        </p>
-      </section>
-    </div>
+        {roots.map((n) => (
+          <Part key={n.id} node={n} anchor={`about-${n.id}`} depth={0} />
+        ))}
+      </div>
+    </details>
   );
 }
 
 function Part({ node, anchor, depth }: { node: ChibiNode; anchor: string; depth: number }) {
-  const H = depth === 0 ? 'h2' : 'h3';
+  const H = depth === 0 ? 'h3' : 'h4';
   return (
     <section
       id={anchor}
@@ -65,10 +47,10 @@ function Part({ node, anchor, depth }: { node: ChibiNode; anchor: string; depth:
         <span aria-hidden className="mr-1.5 text-[var(--accent)]">{node.glyph}</span>
         {node.tagline}
       </p>
-      <H id={`${anchor}-h`} className={`mt-1 font-semibold tracking-tight ${depth === 0 ? 'text-xl' : 'text-base'}`}>
+      <H id={`${anchor}-h`} className={`mt-1 font-semibold tracking-tight ${depth === 0 ? 'text-lg' : 'text-base'}`}>
         {node.label}
       </H>
-      <p className="mt-2 leading-relaxed">{node.summary}</p>
+      <p className="mt-2 leading-relaxed text-[var(--fg-muted)]">{node.summary}</p>
 
       {node.flow && (
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px] leading-snug">

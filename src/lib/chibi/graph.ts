@@ -1,7 +1,7 @@
 /**
- * Everything /lab/raphael says, in one place: the architecture as a tree. The
- * scroll story, the node graph, the detail panel and the plain-HTML deep dive
- * (no JS, crawlers) all render from this module, so they cannot drift apart.
+ * Everything /lab/raphael says about how she works, in one place: the
+ * architecture as a tree. The node graph, the detail panel and the plain-HTML
+ * deep dive all render from this module, so they cannot drift apart.
  *
  * The tree is shaped by what really splits: a node gets children only where it
  * is genuinely made of separate parts (her two voices, the four kinds of
@@ -36,25 +36,6 @@ export type ChibiNode = {
 
 export const MEASURED_ON = 'Measured on an RTX 4060 Laptop (8 GB) and Ryzen 7 7840HS, October to December 2026.';
 
-export const intro = {
-  eyebrow: 'Project · Chibi-Agent',
-  title: 'Raphael',
-  subtitle: 'A local AI companion that lives on the Windows desktop.',
-  body:
-    'Speech is captured while a key is held and answered in her own voice. What matters is remembered, ' +
-    'mail and calendar are summarised in briefings, the screen is read only when asked, and nothing on ' +
-    'the PC is changed until a yes is given. Every model runs at home, on the laptop or a home server: no ' +
-    'cloud AI is used, and nothing leaves home unless it is asked for. Her brain and voice were rewritten ' +
-    'in Rust, so she starts in a blink and takes almost no memory when idle.',
-};
-
-/** What the core demo captions while scroll plays one turn. */
-export const coreDemo = {
-  thinking: 'Thinking: the transcript is in, the model is choosing tools.',
-  speaking: 'Speaking: each sentence is voiced the moment it ends.',
-  caption: 'Answer. You have two events today, Saber. The first is at ten.',
-};
-
 export const core: ChibiNode = {
   id: 'core',
   label: 'Orchestrator',
@@ -65,7 +46,7 @@ export const core: ChibiNode = {
     'Each turn it builds a short prompt (persona, the clock, ' +
     'recalled memories, recent history and only the tools this request needs), streams the reply from a ' +
     '4-billion-parameter model running in Ollama, runs any tool calls, and hands sentences to the voice ' +
-    'as they finish. The glowing core is what she shows above her head while this happens.',
+    'as they finish. The glowing core in the middle of the map stands for this part.',
   stats: [
     { value: '0.82 s', label: 'end of speech → first audio' },
     { value: '≤ 5', label: 'tool steps per turn' },
@@ -297,7 +278,8 @@ export const nodes: ChibiNode[] = [
       'With the webcam on, she follows your hands. Pinch over her to pick her up and open your hand to ' +
       'toss her. Pinch with both hands to move and resize the window in front. Wave and she waves back; ' +
       'thumbs up or down answers her confirmation card; an open palm is push-to-talk and a fist stops her ' +
-      'talking. Swipes change desktop or window, and every gesture can be rebound to any key combination.',
+      'talking. Swipes change desktop or window, and every gesture can be rebound to any key combination. ' +
+      'This is her newest part, and it is still being tuned on real hands.',
     flow: [
       'A palm detector finds each hand, then a second model places 21 points on it.',
       'Each hand is then followed from frame to frame, so the slow palm search only runs when a hand is missing.',
@@ -643,19 +625,6 @@ export const nodes: ChibiNode[] = [
     ],
   },
 ];
-
-/** The chips orbiting her in the hero; each opens its node. */
-export const capabilities = [
-  { id: 'hearing', label: 'Hearing', short: 'Hearing', glyph: '◎' },
-  { id: 'voice', label: 'Her own voice', short: 'Voice', glyph: '∿' },
-  { id: 'memory', label: 'Long-term memory', short: 'Memory', glyph: '❖' },
-  { id: 'tools', label: 'Desktop tools', short: 'Tools', glyph: '⚙' },
-  { id: 'briefings', label: 'Briefings', short: 'Briefings', glyph: '✉' },
-  { id: 'screen', label: 'Screen sight', short: 'Screen', glyph: '◉' },
-  { id: 'body', label: 'Two forms', short: 'Forms', glyph: '☺' },
-  { id: 'gestures', label: 'Hand gestures', short: 'Gestures', glyph: '✋' },
-  { id: 'studio', label: 'Raphael Studio', short: 'Studio', glyph: '⌘' },
-] as const;
 
 export const roots: ChibiNode[] = [core, ...nodes];
 

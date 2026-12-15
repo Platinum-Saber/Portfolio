@@ -8,7 +8,7 @@ type Props = {
   path: string[];
   onPath: (path: string[]) => void;
   onHover: (id: string | null) => void;
-  /** False while the scroll story is still drawing the graph: no focus, no clicks. */
+  /** False to make the graph look-only: no focus, no clicks. */
   interactive: boolean;
   /** The thinking core, drawn in the middle of the world so it zooms with it. */
   coreSlot: ReactNode;
@@ -52,6 +52,8 @@ export function ArchitectureGraph({ path, onPath, onHover, interactive, coreSlot
   if (!size) return <div ref={host} className="chibi-graph absolute inset-0" />;
 
   const compact = size.w < 640;
+  // Taglines only where the ring has room for them; the panel repeats them.
+  const tags = size.w >= 900;
   const c: Pt = { x: Math.round(size.w / 2), y: Math.round(size.h / 2) };
 
   // The ring.
@@ -144,7 +146,7 @@ export function ArchitectureGraph({ path, onPath, onHover, interactive, coreSlot
           {p.node.glyph}
         </span>
         <span className="chibi-node-label font-medium whitespace-nowrap">{p.node.label}</span>
-        {!compact && p.level === 1 && (
+        {tags && p.level === 1 && (
           <span className="chibi-node-tag max-w-[11rem] text-center text-[11px] leading-snug">{p.node.tagline}</span>
         )}
       </button>

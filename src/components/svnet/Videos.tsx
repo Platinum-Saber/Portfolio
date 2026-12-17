@@ -42,7 +42,7 @@ export function HeroVideo({ clip }: { clip: Clip }) {
  * drives, the second follows it frame by frame and is corrected when it
  * drifts. One control for both.
  */
-export function SyncedPair({ a, b, caption }: { a: Clip; b: Clip; caption?: string }) {
+export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?: string; gone?: React.ReactNode }) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const va = useRef<HTMLVideoElement>(null);
@@ -73,11 +73,43 @@ export function SyncedPair({ a, b, caption }: { a: Clip; b: Clip; caption?: stri
   }, [player]);
   useInView(box, enter, leave);
 
-  const follow = useCallback((t: number) => {
-    const f = vb.current;
-    if (!f) return;
-    if (Math.abs(f.currentTime - t) > 0.08) f.currentTime = t;
-  }, []);
+  // With `gone`: a note over the first video while its frame is empty (the drone has left the scanned room, so the splat renders flat grey).
+  const note = useRef<HTMLParagraphElement>(null);
+  const probe = useRef<CanvasRenderingContext2D | null>(null);
+  const out = useRef(false); // latched: once it has left it stays out (passing fragments of the splat don't clear it) until the loop restarts
+  const follow = useCallback(
+    (t: number) => {
+      const f = vb.current;
+      if (f && Math.abs(f.currentTime - t) > 0.08) f.currentTime = t;
+      const v = va.current;
+      const el = note.current;
+      if (!gone || !v || !el || v.readyState < 2) return;
+      if (!probe.current) {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 9;
+        probe.current = c.getContext('2d', { willReadFrequently: true });
+      }
+      const ctx = probe.current;
+      if (!ctx) return;
+      ctx.drawImage(v, 0, 0, 16, 9);
+      const px = ctx.getImageData(0, 0, 16, 9).data;
+      let sum = 0;
+      let sq = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        sum += l;
+        sq += l * l;
+      }
+      const n = px.length / 4;
+      const mean = sum / n;
+      const sd = Math.sqrt(Math.max(0, sq / n - mean ** 2));
+      if (t < 0.5) out.current = false;
+      else if (sd < 6 && mean < 80) out.current = true; // the splat's empty grey
+      el.toggleAttribute('data-on', out.current);
+    },
+    [gone],
+  );
   useFrameClock(va, follow, near && a.src);
 
   return (
@@ -98,6 +130,11 @@ export function SyncedPair({ a, b, caption }: { a: Clip; b: Clip; caption?: stri
               onPause={i === 0 ? () => setPlaying(false) : undefined}
             />
             <span className="sv-frame-tag">{c.label}</span>
+            {i === 0 && gone && (
+              <p ref={note} className="sv-gone" aria-hidden>
+                {gone}
+              </p>
+            )}
           </div>
         ))}
       </div>

@@ -1,7 +1,3 @@
-'use client';
-
-import { useEffect, useRef, useState } from 'react';
-
 type Block = { id: string; label: string; sub: string };
 
 /*
@@ -21,7 +17,7 @@ const POS: Record<string, [number, number]> = {
   c2: [474, 176],
   hist: [660, 176],
 };
-/** The order the steps read in: along the image path, each input just before the block it feeds. */
+/** Draw order: along the image path, each input just before the block it feeds. */
 const ORDER = ['img', 'sq', 'c1', 'mlp0', 'c2', 'hist', 'mlp1', 'cmd'];
 
 /** Greedy word wrap into lines of at most `n` characters. */
@@ -51,49 +47,14 @@ function edgePath(a: string, b: string): string {
   return `M${sx} ${sy} C${sx} ${my} ${tx} ${my} ${tx} ${ty}`;
 }
 
-/**
- * SV-Net as a small network diagram, sticky beside its steps; the block whose
- * step is at the reading line lights up, with the edges into it. Scrolling
- * back up walks it back.
- */
+/** SV-Net as one small network diagram; each block's detail is its tooltip. */
 export function NetworkDiagram({ blocks, edges }: { blocks: Block[]; edges: [string, string][] }) {
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const order = ORDER.filter((id) => byId.has(id) && POS[id]);
-  const [active, setActive] = useState<string | null>(null);
-  const list = useRef<HTMLOListElement>(null);
-
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol) return;
-    let raf = 0;
-    const read = () => {
-      raf = 0;
-      const line = window.innerHeight * 0.55;
-      let on: string | null = null;
-      for (const li of Array.from(ol.children) as HTMLElement[]) {
-        if (li.getBoundingClientRect().top < line) on = li.dataset.block ?? null;
-      }
-      const last = ol.lastElementChild?.getBoundingClientRect();
-      if (last && last.bottom < window.innerHeight * 0.2) on = null;
-      setActive(on);
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(read);
-    };
-    read();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-
   return (
     <div className="sv-net">
       <div className="sv-net-stage">
-        <svg viewBox="0 0 900 250" className="sv-net-svg" role="img" aria-label="SV-Net: camera image to SqueezeNet to the image MLP; height and attitude join the image MLP; height, velocity, attitude and histNet join the command MLP, which outputs the command." data-active={active ?? undefined}>
+        <svg viewBox="0 0 900 250" className="sv-net-svg" role="img" aria-label="SV-Net: camera image to SqueezeNet to the image MLP; height and attitude join the image MLP; height, velocity, attitude and histNet join the command MLP, which outputs the command.">
           <defs>
             <marker id="sv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M0 0 L8 4 L0 8 z" className="sv-arrow" />
@@ -102,14 +63,15 @@ export function NetworkDiagram({ blocks, edges }: { blocks: Block[]; edges: [str
           {edges
             .filter(([a, b]) => POS[a] && POS[b])
             .map(([a, b]) => (
-              <path key={a + b} d={edgePath(a, b)} className="sv-edge" data-on={active === b || active === a ? '' : undefined} markerEnd="url(#sv-arrow)" />
+              <path key={a + b} d={edgePath(a, b)} className="sv-edge" markerEnd="url(#sv-arrow)" />
             ))}
           {order.map((id) => {
             const [x, y] = POS[id];
             const b = byId.get(id)!;
             const kind = y > 100 ? 'state' : id === 'cmd' ? 'out' : 'path';
             return (
-              <g key={id} transform={`translate(${x} ${y})`} className="sv-node" data-kind={kind} data-on={active === id ? '' : undefined} data-dim={active && active !== id ? '' : undefined}>
+              <g key={id} transform={`translate(${x} ${y})`} className="sv-node" data-kind={kind}>
+                <title>{`${b.label}: ${b.sub}`}</title>
                 <rect width={BW} height={BH} rx={10} />
                 <text x={BW / 2} y={BH / 2 + 5} textAnchor="middle">
                   {wrap(b.label, 15).map((s, i, a) => (
@@ -123,17 +85,6 @@ export function NetworkDiagram({ blocks, edges }: { blocks: Block[]; edges: [str
           })}
         </svg>
       </div>
-      <ol className="sv-net-steps" ref={list}>
-        {order.map((id) => {
-          const b = byId.get(id)!;
-          return (
-            <li key={id} data-block={id} data-on={active === id ? '' : undefined}>
-              <p className="sv-net-label">{b.label}</p>
-              <p className="sv-net-sub">{b.sub}</p>
-            </li>
-          );
-        })}
-      </ol>
     </div>
   );
 }

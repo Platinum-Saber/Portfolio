@@ -3864,21 +3864,7 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 
 /* -- the network diagram ---------------------------------------------------- */
 
-.sv-net {
-  display: grid;
-  gap: 1rem 2.5rem;
-}
-@media (min-width: 1024px) {
-  .sv-net {
-    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
-  }
-  .sv-net-stage {
-    position: sticky;
-    top: calc(50vh - 9rem);
-  }
-}
 .sv-net-stage {
-  align-self: start;
   padding: 1rem;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -3889,22 +3875,14 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   width: 100%;
   height: auto;
 }
-/* Phones: the diagram stays readable at a fixed width, scrolls sideways, and sticks under the header while its steps pass. */
-@media (max-width: 1023px) {
+/* Phones: the diagram keeps a readable width and scrolls sideways. */
+@media (max-width: 767px) {
   .sv-net-stage {
-    position: sticky;
-    top: 3.75rem;
-    z-index: 2;
     overflow-x: auto;
     padding: 0.6rem;
-    background: var(--bg);
-    box-shadow: 0 10px 18px -14px rgb(0 0 0 / 0.5);
   }
   .sv-net-svg {
     min-width: 600px;
-  }
-  .sv-net-steps li {
-    min-height: 30vh;
   }
 }
 .sv-node rect {
@@ -3925,6 +3903,9 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 }
 .sv-node {
   transition: opacity var(--t-fast);
+}
+.sv-node[data-kind='out'] rect {
+  stroke: var(--accent);
 }
 .sv-node[data-on] rect {
   fill: var(--accent-soft);
@@ -3948,36 +3929,6 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 .sv-arrow {
   fill: color-mix(in srgb, var(--fg-muted) 80%, transparent);
 }
-.sv-net-steps li {
-  padding: 1rem 0 1rem 1rem;
-  border-left: 2px solid var(--border);
-  transition:
-    border-color var(--t-fast),
-    opacity var(--t-fast);
-}
-@media (min-width: 1024px) {
-  .sv-net-steps li {
-    min-height: 24vh;
-    opacity: 0.55;
-  }
-  .sv-net-steps li[data-on] {
-    opacity: 1;
-  }
-}
-.sv-net-steps li[data-on] {
-  border-color: var(--accent);
-}
-.sv-net-label {
-  font-weight: 600;
-}
-.sv-net-sub {
-  margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-
 /* -- the training stepper --------------------------------------------------- */
 
 .sv-steps {
@@ -5440,4 +5391,30 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   font-size: 12px;
   color: #fff;
   white-space: nowrap;
+}
+
+/* the expert's noise flight: a note over its frame once it has left the splat */
+.sv-gone {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--sv-p4_smoke);
+  background: rgb(7 9 12 / 0.82);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e9eef3;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-fast);
+  pointer-events: none;
+}
+.sv-gone[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.sv-gone strong {
+  color: #ff6b5e;
 }

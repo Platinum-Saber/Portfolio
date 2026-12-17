@@ -134,13 +134,6 @@ export function Hero() {
             <div key={n.k}>
               <dd>
                 {n.v}
-                {n.was && (
-                  <span className="sv-was">
-                    <span className="sr-only">, was </span>
-                    <span aria-hidden>was </span>
-                    <s>{n.was}</s>
-                  </span>
-                )}
                 {n.vs && (
                   <span className="sv-vs">
                     <span className="sr-only">, compared with </span>
@@ -786,6 +779,9 @@ function OffCourse() {
   );
 }
 
+/** Challenged flight 0 on the circuit, seed 0: the flight in the two videos. */
+const noiseExpert = robustness.courses.circuit.evals.find((e) => e.method === 'eval_challenged' && e.seed === 0)?.pilots.expert?.flights?.[0];
+
 export function Robust() {
   const c = updateChapter('robust');
   return (
@@ -794,6 +790,14 @@ export function Robust() {
         a={clip('u_noise_expert', VNAME.expert, 'The expert under 3 m position noise on the circuit.')}
         b={clip('u_noise_student', VNAME.Maverick_cnd, 'Student v4 under the same noise on the circuit.')}
         caption={c.video_caption}
+        gone={
+          noiseExpert && (
+            <>
+              <strong>Out of bounds.</strong> The expert has left the scanned room, so there is nothing left to render. It ends this flight{' '}
+              {Math.round(noiseExpert.end_m)} m from the goal.
+            </>
+          )
+        }
       />
       <EvalStrip />
       <OffCourse />

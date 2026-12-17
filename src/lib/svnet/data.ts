@@ -13,13 +13,43 @@ import flightsJson from '../../../public/data/svnet/flights.json';
 import trainingJson from '../../../public/data/svnet/training.json';
 import papersJson from '../../../public/data/svnet/papers.json';
 import videosJson from '../../../public/data/svnet/videos.json';
-import type { Chapter, CohortId, Content, Coverage, Flights, Metrics, Paper, Training, Videos } from './types';
+import updateJson from '../../../public/data/svnet/update_17dec.json';
+import robustnessJson from '../../../public/data/svnet/robustness.json';
+import frameJson from '../../../public/data/svnet/frame.json';
+import coursesJson from '../../../public/data/svnet/courses.json';
+import type { Chapter, CohortId, Content, Courses, Coverage, Flights, FrameData, Metrics, Paper, Robustness, StudentId, Training, Update, UpdateChapter, Videos } from './types';
 
 export const content = contentJson as unknown as Content;
 export const metrics = metricsJson as unknown as Metrics;
 export const flights = flightsJson as unknown as Flights;
 export const videos = videosJson as unknown as Videos;
-export const papers = (papersJson as unknown as { papers: Paper[] }).papers;
+export const update = updateJson as unknown as Update;
+export const robustness = robustnessJson as unknown as Robustness;
+export const frame = frameJson as unknown as FrameData;
+export const courses = coursesJson as unknown as Courses;
+
+/** Papers, with the roles the 17 Dec update rewrote. */
+export const papers = (papersJson as unknown as { papers: Paper[] }).papers.map((p) => ({
+  ...p,
+  role: update.replace.papers_role_update[p.id] ?? p.role,
+}));
+
+/** The students by version (the page never shows their code names). */
+export const VERSION: Record<StudentId, 'v1' | 'v2' | 'v3' | 'v4'> = {
+  Maverick: 'v1',
+  Maverick_c: 'v2',
+  Maverick_cn: 'v3',
+  Maverick_cnd: 'v4',
+};
+
+/** The 17 Dec chapters; the DAgger chapter leans on the DAgger paper (its 17 Dec role: "the idea behind v4"). */
+const updateChapters: UpdateChapter[] = update.chapters.map((c) => (c.id === 'dagger' ? { ...c, papers: ['dagger'] } : c));
+
+export const updateChapter = (id: string): UpdateChapter => {
+  const c = updateChapters.find((ch) => ch.id === id);
+  if (!c) throw new Error(`svnet: no 17 Dec chapter ${id}`);
+  return c;
+};
 
 const training = trainingJson as unknown as Training;
 
@@ -44,7 +74,7 @@ export const chapter = (id: string): Chapter => {
 };
 
 /** Which chapters cite each paper, for the cards' "Used in" links. */
-export const citedIn = (paperId: string) => content.chapters.filter((c) => c.papers?.includes(paperId));
+export const citedIn = (paperId: string) => [...content.chapters, ...updateChapters].filter((c) => c.papers?.includes(paperId));
 
 /** "2m 58s" / "34.6s" / "136m 35s" → seconds. */
 export function seconds(s: string): number {

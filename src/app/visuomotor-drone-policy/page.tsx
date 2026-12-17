@@ -1,20 +1,24 @@
 import type { Metadata } from 'next';
 import 'katex/dist/katex.min.css';
-import { content } from '@/lib/svnet/data';
+import { content, update } from '@/lib/svnet/data';
 import { content as semantic } from '@/lib/semantic/data';
 import { PageCard } from '@/components/story/PageCard';
 import {
   Beta,
   Compare,
   Cost,
+  Courses,
   Coverage,
+  Dagger,
   Fail,
+  Frame,
   Hero,
   Honesty,
   Limits,
   Network,
   Papers,
   Provenance,
+  Robust,
   Setup,
   Training,
   Wide,
@@ -32,10 +36,10 @@ const OG = '/images/svnet/frames_compare.jpg';
 
 export const metadata: Metadata = {
   title,
-  description: content.intro.subtitle,
+  description: update.intro.subtitle,
   openGraph: {
     title,
-    description: content.intro.subtitle,
+    description: update.intro.subtitle,
     images: [{ url: OG, width: 2240, height: 720, alt: 'Onboard frames from the expert and the three students' }],
   },
   twitter: { card: 'summary_large_image', images: [OG] },
@@ -55,6 +59,10 @@ export default function VisuomotorPage() {
       <Wide />
       <Beta />
       <Compare />
+      <Robust />
+      <Frame />
+      <Dagger />
+      <Courses />
       <Cost />
       <Limits />
       <Papers />

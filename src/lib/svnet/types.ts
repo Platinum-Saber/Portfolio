@@ -116,3 +116,96 @@ export type TrainingCohort = {
 export type Training = { cohorts: Record<CohortId, TrainingCohort>; notes: string[] };
 
 export type Paper = { id: string; title: string; authors: string; venue: string; url: string; role: string };
+
+/* -- the 17 Dec update (update_17dec.json, robustness.json, frame.json, courses.json) -- */
+
+/** The students by code name; the page only ever shows v1-v4 (Update.names). */
+export type StudentId = 'Maverick' | 'Maverick_c' | 'Maverick_cn' | 'Maverick_cnd';
+export type EvalPilot = 'expert' | StudentId;
+
+export type UpdateChapter = Chapter & {
+  after: string;
+  video_caption?: string;
+  chart_caption?: string;
+  table_columns?: string[];
+  image?: string;
+  image_caption?: string;
+};
+
+export type Update = {
+  date: string;
+  intro: {
+    subtitle: string;
+    headline_numbers: { k: string; v: string; was?: string; vs?: string }[];
+    honesty: string;
+  };
+  chapters: UpdateChapter[];
+  replace: {
+    honesty_bullets: string[];
+    limits: string[];
+    cost: {
+      summary: string;
+      rows: { course: string; rollouts_kept: number; rollout_gb: number; both_students_and_evals: string }[];
+      note: string;
+    };
+    provenance: string;
+    papers_role_update: Record<string, string>;
+  };
+  names: Record<'v1' | 'v2' | 'v3' | 'v4', string> & { note: string };
+};
+
+export type EvalFlight = { c: number; ok: boolean; per_point_max_m: number; time_aligned_max_m: number; end_m: number; max_height_m: number };
+export type EvalResult = {
+  ok: number;
+  n: number;
+  per_point_median_m: number;
+  per_point_worst_m: number;
+  time_aligned_worst_m: number;
+  end_median_m: number;
+  end_worst_m: number;
+  flights?: EvalFlight[];
+};
+export type EvalRun = { method: string; seed: number; pilots: Partial<Record<EvalPilot, EvalResult>> };
+
+export type Robustness = {
+  courses: Record<string, { label: string; evals: EvalRun[]; totals: Partial<Record<EvalPilot, { ok: number; n: number }>> }>;
+  off_course: Record<string, Partial<Record<EvalPilot, EvalResult>>>;
+  methods: Record<string, string>;
+  success_rule: string;
+  pilots: Record<EvalPilot, string>;
+  notes: string[];
+};
+
+export type FrameData = {
+  course: string;
+  method: string;
+  seed: number;
+  desired_height_m: number[];
+  t: number[];
+  frames: { c: number; mass_kg: number; thrust_coeff: number }[];
+  pilots: Partial<Record<StudentId, { label: string; summary: EvalResult; height_m: number[][]; ok: boolean[] }>>;
+  histnet_r2: Record<string, unknown>;
+  c_hat_over_c: Record<string, unknown>;
+  why: string;
+  videos: Partial<Record<StudentId, string>> & { note?: string };
+};
+
+export type CourseFlight = { three: Vec3[]; err_m: number[]; height_m: number[]; speed_mps: number[]; summary?: unknown };
+export type Course = {
+  course: string;
+  cohort: string;
+  label: string;
+  expert: string;
+  query: string | null;
+  object: { three: Vec3; extent_three: { lo: Vec3; hi: Vec3 }; approach_three: Vec3 } | null;
+  duration_s: number;
+  path_length_m: number;
+  mean_speed_mps: number;
+  max_speed_mps: number;
+  t: number[];
+  desired_three: Vec3[];
+  waypoints: { id: string; t: number; three: Vec3 }[];
+  flights: Record<'expert' | 'Maverick_cn' | 'Maverick_cnd', CourseFlight>;
+  videos: Record<'expert' | 'Maverick_cn' | 'Maverick_cnd', string>;
+};
+export type Courses = { frames: Record<string, string>; dt_s: number; courses: Course[] };

@@ -42,7 +42,7 @@ export function HeroVideo({ clip }: { clip: Clip }) {
  * drives, the second follows it frame by frame and is corrected when it
  * drifts. One control for both.
  */
-export function SyncedPair({ a, b }: { a: Clip; b: Clip }) {
+export function SyncedPair({ a, b, caption }: { a: Clip; b: Clip; caption?: string }) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const va = useRef<HTMLVideoElement>(null);
@@ -105,7 +105,7 @@ export function SyncedPair({ a, b }: { a: Clip; b: Clip }) {
         <button type="button" className="sv-chip" onClick={() => (playing ? leave() : play())} aria-pressed={playing}>
           {playing ? 'Pause both' : 'Play both'}
         </button>
-        <span>{a.alt} Left: what its camera sees; right: the same frames as depth. Played on one clock.</span>
+        <span>{caption ?? `${a.alt} Left: what its camera sees; right: the same frames as depth. Played on one clock.`}</span>
       </figcaption>
     </figure>
   );
@@ -266,6 +266,80 @@ export function FlightVideo({
             <circle cx={0} cy={yOf(readout.err[0])} r={3.5} className="sv-head-dot" />
           </g>
         </svg>
+      </div>
+      {caption && <figcaption className="sv-caption">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+/**
+ * One onboard video with a picker (the same flight through each student's
+ * camera): the picked source swaps in place at the same moment, so only one
+ * video ever plays.
+ */
+export function PickVideo({ clips, caption, label }: { clips: Clip[]; caption?: string; label: string }) {
+  const reduced = useReducedMotion();
+  const box = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLVideoElement>(null);
+  const near = useNear(box);
+  const [which, setWhich] = useState(0);
+  const clip = clips[which];
+
+  const player = useMemo<Player>(() => ({ pause: () => ref.current?.pause() }), []);
+  const enter = useCallback(() => {
+    if (reduced) return;
+    claim(player);
+    playQuietly(ref.current);
+  }, [reduced, player]);
+  const leave = useCallback(() => {
+    ref.current?.pause();
+    release(player);
+  }, [player]);
+  useInView(box, enter, leave);
+
+  const swap = (i: number) => {
+    const v = ref.current;
+    const t = v?.currentTime ?? 0;
+    const wasPlaying = v ? !v.paused : false;
+    setWhich(i);
+    requestAnimationFrame(() => {
+      const w = ref.current;
+      if (!w) return;
+      const go = () => {
+        w.currentTime = t;
+        if (wasPlaying) {
+          claim(player);
+          playQuietly(w);
+        }
+      };
+      if (w.readyState >= 1) go();
+      else w.addEventListener('loadedmetadata', go, { once: true });
+    });
+  };
+
+  return (
+    <figure className="sv-media" ref={box}>
+      <div className="sv-frame">
+        <video
+          ref={ref}
+          key={clip.src}
+          src={near ? clip.src : undefined}
+          poster={clip.poster}
+          muted
+          loop
+          playsInline
+          controls
+          preload="metadata"
+          aria-label={clip.alt}
+        />
+        <span className="sv-frame-tag">{clip.label}</span>
+      </div>
+      <div className="sv-seg sv-pick" role="radiogroup" aria-label={label}>
+        {clips.map((c, i) => (
+          <button key={c.src} type="button" role="radio" aria-checked={i === which} onClick={() => swap(i)}>
+            {c.label}
+          </button>
+        ))}
       </div>
       {caption && <figcaption className="sv-caption">{caption}</figcaption>}
     </figure>

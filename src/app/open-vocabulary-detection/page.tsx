@@ -5,7 +5,7 @@ import { BlockArticle } from '@/components/semantic/BlockArticle';
 import { SemanticStory } from '@/components/semantic/SemanticStory';
 import { Hero, Overview, Papers, Provenance, Testing } from '@/components/semantic/Sections';
 import { PageCard } from '@/components/story/PageCard';
-import { content as svnet } from '@/lib/svnet/data';
+import { update as svnet } from '@/lib/svnet/data';
 
 /**
  * /open-vocabulary-detection: the architecture of the FYP's semantic query
@@ -36,7 +36,7 @@ export default function OpenVocabularyPage() {
       <Papers />
       <PageCard
         href="/visuomotor-drone-policy"
-        eyebrow="Next"
+        eyebrow="Next: name an object, and the drone flies there"
         title="Teaching a drone to fly from pixels"
         text={svnet.intro.subtitle}
         img={{ src: '/video/svnet/p4_beta_wide_rgb.jpg', width: 640, height: 360 }}

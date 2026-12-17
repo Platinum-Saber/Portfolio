@@ -5197,3 +5197,247 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
     height: 110px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   /visuomotor-drone-policy, the 17 Dec chapters. The students are named v1-v4
+   and keep the progression going past v1's green: v2 teal, v3 cyan, v4 blue.
+   The frame's thrust gain c (14 to 50) has its own sequential scale (magenta,
+   brighter = more overpowered), used nowhere else.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --sv-v2: #0f8a7a;
+  --sv-v3: #0b7fa3;
+  --sv-v4: #4256d0;
+  --sv-object: #4d5663;
+  --sv-c-lo: #9aa6c0;
+  --sv-c-hi: #b0106e;
+}
+[data-theme='dark'],
+.sv-stage,
+.sv-hero {
+  --sv-v2: #34d3b8;
+  --sv-v3: #38c6e8;
+  --sv-v4: #7d95ff;
+  --sv-object: #ffffff;
+  --sv-c-lo: #55617e;
+  --sv-c-hi: #ff5cbf;
+}
+
+.sv-vs {
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgb(233 238 243 / 0.62);
+}
+.sv-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.4rem;
+  margin-top: 1.6rem;
+}
+.sv-hero-links .sv-hero-cta {
+  margin-top: 0;
+}
+.sv-hero-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  font-size: 13px;
+}
+.sv-hero-new .ova-faint {
+  color: rgb(233 238 243 / 0.55);
+}
+.sv-hero-new a {
+  color: #e9eef3;
+  text-decoration: underline;
+  text-decoration-color: rgb(233 238 243 / 0.35);
+  text-underline-offset: 3px;
+}
+.sv-hero-new a:hover {
+  text-decoration-color: currentColor;
+}
+.sv-vtag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sv-fpanel-head .sv-vtag {
+  margin-left: 0;
+}
+
+/* evaluation strips */
+.sv-evals td.sv-score {
+  background: color-mix(in oklab, color-mix(in oklab, var(--ova-hit) var(--p), var(--ova-wrong)) 24%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.sv-evals td.sv-notrun {
+  color: var(--fg-muted);
+  font-size: 12px;
+  background: color-mix(in oklab, var(--fg-muted) 8%, transparent);
+}
+.sv-th-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.sv-fn {
+  margin-left: 0.15em;
+  color: var(--fg-muted);
+}
+.sv-nowrap {
+  white-space: nowrap;
+}
+
+/* frame: height over time, small multiples */
+.sv-frame-chart {
+  margin-top: 1.8rem;
+}
+.sv-fpanels {
+  display: grid;
+  gap: 1rem 1.4rem;
+}
+@media (min-width: 768px) {
+  .sv-fpanels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sv-fpanel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sv-fpanel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.sv-fpanel-score {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+}
+.sv-fline {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+.sv-fcourse {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+.sv-fexit {
+  font-weight: 600;
+}
+.sv-flegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  margin-top: 0.8rem;
+  color: var(--fg-muted);
+}
+.sv-framp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.sv-framp-bar {
+  width: 9rem;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(in oklab to right, var(--sv-c-lo), var(--sv-c-hi));
+}
+.sv-fcourse-key {
+  display: inline-block;
+  width: 1.6rem;
+  margin-right: 0.35rem;
+  border-top: 1.5px dashed var(--fg);
+  vertical-align: middle;
+}
+.sv-duo {
+  display: grid;
+  gap: 1.4rem;
+  margin-top: 1.8rem;
+}
+.sv-duo .sv-eq {
+  margin-top: 0;
+  overflow-x: auto;
+}
+.sv-duo .sv-media {
+  max-width: 640px;
+}
+
+/* DAgger: stop distances */
+.sv-drow {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--k);
+}
+.sv-ddot {
+  fill: var(--k);
+  fill-opacity: 0.85;
+  stroke: var(--k);
+  stroke-width: 1;
+}
+.sv-ddot-fail {
+  fill: var(--bg);
+  fill-opacity: 1;
+  stroke-width: 1.6;
+}
+
+/* pickers with three choices sit in one row */
+.sv-pick:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sv-media .sv-pick {
+  margin-top: 0.6rem;
+}
+.sv-course-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.8rem;
+  border-radius: 14px;
+}
+.sv-course-pick button {
+  border-radius: 10px;
+}
+.sv-courses .sv-cover img {
+  aspect-ratio: 1920 / 900;
+}
+.sv-key-box {
+  border-radius: 2px;
+  background: transparent !important;
+  border: 1.5px solid var(--k);
+}
+.sv-phrase-tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background: rgb(7 9 12 / 0.8);
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+}

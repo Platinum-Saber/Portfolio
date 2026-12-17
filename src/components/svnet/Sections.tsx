@@ -1,9 +1,28 @@
 import { Equations } from '@/components/semantic/BlockArticle';
-import { COHORTS, betaLoss, chapter, citedIn, content, coverage, flights, IMG_BASE, mediaUrl, metrics, papers, seconds, videos } from '@/lib/svnet/data';
-import type { Chapter, CohortId, OffBy, PilotId } from '@/lib/svnet/types';
+import {
+  COHORTS,
+  betaLoss,
+  chapter,
+  citedIn,
+  content,
+  courses,
+  coverage,
+  flights,
+  frame,
+  IMG_BASE,
+  mediaUrl,
+  metrics,
+  papers,
+  robustness,
+  seconds,
+  update,
+  updateChapter,
+  videos,
+} from '@/lib/svnet/data';
+import type { Chapter, CohortId, EvalPilot, OffBy, PilotId, StudentId } from '@/lib/svnet/types';
 import { NetworkDiagram } from './NetworkDiagram';
-import { CoverageStage, Replay } from './Stages';
-import { FlightVideo, HeroVideo, SyncedPair, type Clip, type Readout } from './Videos';
+import { CoursesStage, CoverageStage, Replay } from './Stages';
+import { FlightVideo, HeroVideo, PickVideo, SyncedPair, type Clip, type Readout } from './Videos';
 
 /* -- helpers ---------------------------------------------------------------- */
 
@@ -12,7 +31,7 @@ const LABEL: Record<PilotId, string> = {
   expert: flights.pilots.expert.label,
   p4_smoke: metrics.cohorts.p4_smoke.label,
   p4_wide: metrics.cohorts.p4_wide.label,
-  p4_beta_wide: metrics.cohorts.p4_beta_wide.label,
+  p4_beta_wide: `${metrics.cohorts.p4_beta_wide.label} (v1)`,
 };
 const DURATION = flights.t[flights.t.length - 1];
 
@@ -39,10 +58,15 @@ function readout(id: CohortId): Readout {
 }
 
 /** A chapter's words: kicker, title, summary, details, numbers and the papers it leans on. */
-function ChapterText({ c, wide }: { c: Chapter; wide?: boolean }) {
+function ChapterText({ c, wide, tag }: { c: Chapter; wide?: boolean; tag?: string }) {
   return (
     <div className={wide ? 'sv-text sv-text-wide' : 'sv-text'}>
-      {c.kicker && <p className="ova-eyebrow">{c.kicker}</p>}
+      {(c.kicker || tag) && (
+        <p className="ova-eyebrow">
+          {c.kicker}
+          {tag && <span className="sv-vtag">{tag}</span>}
+        </p>
+      )}
       <h2 id={`${c.id}-h`} className="ova-h2">
         <a href={`#${c.id}`} className="sv-anchor">
           {c.title}
@@ -81,10 +105,10 @@ function ChapterText({ c, wide }: { c: Chapter; wide?: boolean }) {
   );
 }
 
-function Section({ c, children, layout = 'split' }: { c: Chapter; children?: React.ReactNode; layout?: 'split' | 'stack' }) {
+function Section({ c, children, layout = 'split', tag }: { c: Chapter; children?: React.ReactNode; layout?: 'split' | 'stack'; tag?: string }) {
   return (
     <section id={c.id} className="sv-chapter ova-wrap" data-layout={layout} aria-labelledby={`${c.id}-h`}>
-      <ChapterText c={c} wide={layout === 'stack'} />
+      <ChapterText c={c} wide={layout === 'stack'} tag={tag} />
       {children}
     </section>
   );
@@ -92,35 +116,57 @@ function Section({ c, children, layout = 'split' }: { c: Chapter; children?: Rea
 
 /* -- hero and the honesty notes --------------------------------------------- */
 
+/** The 17 Dec chapters, linked from the hero. */
+const NEW = ['robust', 'frame', 'dagger', 'courses'].map((id) => updateChapter(id));
+
 export function Hero() {
-  const { intro } = content;
+  const intro = update.intro;
   return (
     <header className="sv-hero">
-      <HeroVideo clip={clip('p4_beta_wide_rgb', '', 'The final student flying the circuit, from its onboard camera')} />
+      <HeroVideo clip={clip('p4_beta_wide_rgb', '', 'The student flying the circuit, from its onboard camera')} />
       <div className="sv-hero-shade" aria-hidden />
       <div className="sv-hero-inner ova-wrap">
         <p className="ova-eyebrow">Final-year project · visuomotor drone policy</p>
-        <h1 className="ova-h1 sv-h1">{intro.title}</h1>
+        <h1 className="ova-h1 sv-h1">{content.intro.title}</h1>
         <p className="sv-hero-sub">{intro.subtitle}</p>
         <dl className="ova-headline sv-headline">
           {intro.headline_numbers.map((n) => (
             <div key={n.k}>
               <dd>
                 {n.v}
-                <span className="sv-was">
-                  <span className="sr-only">, was </span>
-                  <span aria-hidden>was </span>
-                  <s>{n.was}</s>
-                </span>
+                {n.was && (
+                  <span className="sv-was">
+                    <span className="sr-only">, was </span>
+                    <span aria-hidden>was </span>
+                    <s>{n.was}</s>
+                  </span>
+                )}
+                {n.vs && (
+                  <span className="sv-vs">
+                    <span className="sr-only">, compared with </span>
+                    <span aria-hidden>vs </span>
+                    {n.vs}
+                  </span>
+                )}
               </dd>
               <dt>{n.k}</dt>
             </div>
           ))}
         </dl>
         <p className="sv-hero-honesty">{intro.honesty}</p>
-        <a href="#setup" className="ova-btn ova-btn-ghost sv-hero-cta">
-          Start with the expert <span aria-hidden>↓</span>
-        </a>
+        <div className="sv-hero-links">
+          <a href="#setup" className="ova-btn ova-btn-ghost sv-hero-cta">
+            Start with the expert <span aria-hidden>↓</span>
+          </a>
+          <nav className="sv-hero-new" aria-label="New on 17 Dec">
+            <span className="ova-faint">New:</span>
+            {NEW.map((c) => (
+              <a key={c.id} href={`#${c.id}`}>
+                {c.kicker}
+              </a>
+            ))}
+          </nav>
+        </div>
       </div>
     </header>
   );
@@ -129,26 +175,14 @@ export function Hero() {
 export function Honesty() {
   return (
     <div className="ova-wrap sv-honesty">
-    <aside className="ova-honesty" aria-label="Read the numbers with these in mind">
-      <p className="ova-sub">Read the numbers with these in mind</p>
-      <ul>
-        <li>
-          These are single flights, on the course each student was trained on, in simulation. The last student can fly this course; it is
-          not yet shown to generalise (other courses, upstream&rsquo;s 10-flight and disturbed-start evaluations, a real drone).
-        </li>
-        <li>The losses are upstream&rsquo;s logged values, with dropout on. The headline errors come from the flights, not from the losses.</li>
-        <li>
-          Two error measures. <strong>Per-point</strong>: the distance to the nearest point of the expert&rsquo;s path (the pipeline&rsquo;s
-          tracking error; the first two numbers above). <strong>Time-aligned</strong>: the distance to where the expert is at the same moment
-          (stricter; the live readouts under each video).
-        </li>
-        <li>FiGS has no collisions. The first student&rsquo;s 85 m is a drone falling through the floor, not a crash.</li>
-        <li>
-          histNet, the memory network, still does not predict mass and thrust (R² ≈ 0 where measured). The student flies anyway, because
-          commNet carries it.
-        </li>
-      </ul>
-    </aside>
+      <aside className="ova-honesty" aria-label="Read the numbers with these in mind">
+        <p className="ova-sub">Read the numbers with these in mind</p>
+        <ul>
+          {update.replace.honesty_bullets.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      </aside>
     </div>
   );
 }
@@ -230,7 +264,7 @@ export function Wide() {
 export function Beta() {
   const c = chapter('beta');
   return (
-    <Section c={c}>
+    <Section c={c} tag="Student v1">
       <div>
         <FlightVideo
           clips={[
@@ -290,12 +324,14 @@ export function Cost() {
   return (
     <Section c={c} layout="stack">
       <CostTable />
+      <p className="sv-summary">{update.replace.cost.summary}</p>
+      <CourseCostTable />
     </Section>
   );
 }
 
 export function Limits() {
-  const c = chapter('limits');
+  const c = { ...chapter('limits'), detail: update.replace.limits };
   return <Section c={c} layout="stack" />;
 }
 
@@ -435,7 +471,7 @@ function CompareTable() {
   return (
     <div className="ova-table-scroll sv-table-wrap">
       <table className="ova-table sv-table">
-        <caption className="ova-sub">The expert and the three students, one flight each on the training course</caption>
+        <caption className="ova-sub">The expert and the three students (the last is v1), one flight each on the training course</caption>
         <thead>
           <tr>
             <th scope="col">Pilot</th>
@@ -481,7 +517,7 @@ function CompareTable() {
               <tr key={id}>
                 <th scope="row">
                   <span className="sv-dot" style={{ ['--k' as string]: tone(id) }} aria-hidden />
-                  {c.label}
+                  {LABEL[id]}
                 </th>
                 <td className="sv-bounds">{bounds(id)}</td>
                 <td className="ova-num">{int(c.rollouts)}</td>
@@ -619,9 +655,494 @@ export function Papers() {
 export function Provenance() {
   return (
     <footer className="ova-provenance ova-wrap">
-      <p>Content: {content.provenance}</p>
+      <p>Content: {update.replace.provenance}</p>
       <p>Videos: the simulator&rsquo;s own onboard renders of each flight, 640 × 360 at 20 fps, as the bundle ships them.</p>
       <p>Paper links checked 14 Dec 2026.</p>
     </footer>
+  );
+}
+
+/* -- the 17 Dec chapters ---------------------------------------------------- */
+
+const VNAME: Record<EvalPilot, string> = robustness.pilots;
+const SHORT: Record<EvalPilot, string> = { expert: 'Expert', Maverick: 'v1', Maverick_c: 'v2', Maverick_cn: 'v3', Maverick_cnd: 'v4' };
+const vtone = (id: EvalPilot) =>
+  id === 'expert' ? 'var(--sv-expert)' : id === 'Maverick' ? 'var(--sv-p4_beta_wide)' : id === 'Maverick_c' ? 'var(--sv-v2)' : `var(--sv-${SHORT[id]})`;
+const frac = (ok: number, n: number) => `${ok} / ${n}`;
+
+/** A cell coloured from red (none passed) to the accent (all passed). */
+function Score({ ok, n }: { ok: number; n: number }) {
+  const p = Math.round((ok / n) * 100);
+  return (
+    <td className="ova-num sv-score" style={{ ['--p' as string]: `${p}%` }}>
+      {frac(ok, n)}
+    </td>
+  );
+}
+
+const EVAL_COLS: { method: string; seed: number; head: string; sub: string }[] = [
+  { method: 'eval_single', seed: 0, head: 'Clean', sub: '1 flight' },
+  { method: 'eval_nominal', seed: 0, head: 'Nominal', sub: 'seed 0' },
+  { method: 'eval_nominal', seed: 1, head: 'Nominal', sub: 'seed 1' },
+  { method: 'eval_challenged', seed: 0, head: 'Challenged', sub: 'seed 0' },
+  { method: 'eval_challenged', seed: 1, head: 'Challenged', sub: 'seed 1' },
+  { method: 'eval_extreme', seed: 0, head: 'Extreme', sub: 'seed 0' },
+  { method: 'eval_extreme', seed: 1, head: 'Extreme', sub: 'seed 1' },
+];
+
+function EvalStrip() {
+  const circuit = robustness.courses.circuit;
+  const rows: EvalPilot[] = ['expert', 'Maverick', 'Maverick_cn', 'Maverick_cnd'];
+  return (
+    <div className="ova-table-scroll sv-table-wrap">
+      <table className="ova-table sv-table sv-evals">
+        <caption className="ova-sub">The circuit, every evaluation: flights that passed / flights flown</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pilot</th>
+            {EVAL_COLS.map((col) => (
+              <th key={`${col.method}${col.seed}`} scope="col" className="ova-num">
+                {col.head}
+                <span className="sv-th-sub">{col.sub}</span>
+              </th>
+            ))}
+            <th scope="col" className="ova-num">
+              All
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((id) => {
+            const total = circuit.totals[id];
+            return (
+              <tr key={id}>
+                <th scope="row">
+                  <span className="sv-dot" style={{ ['--k' as string]: vtone(id) }} aria-hidden />
+                  {VNAME[id]}
+                </th>
+                {EVAL_COLS.map((col) => {
+                  const r = circuit.evals.find((e) => e.method === col.method && e.seed === col.seed)?.pilots[id];
+                  return r ? (
+                    <Score key={`${col.method}${col.seed}`} ok={r.ok} n={r.n} />
+                  ) : (
+                    <td key={`${col.method}${col.seed}`} className="ova-num sv-notrun">
+                      not run
+                    </td>
+                  );
+                })}
+                <td className="ova-num sv-strong">{total ? frac(total.ok, total.n) : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <ul className="sv-notes">
+        <li>A flight passes when it {robustness.success_rule.replace(/^ok = /, '')}.</li>
+        <li>
+          <strong>Clean:</strong> {robustness.methods.eval_single}. <strong>Nominal:</strong> {robustness.methods.eval_nominal}.{' '}
+          <strong>Challenged:</strong> {robustness.methods.eval_challenged}. <strong>Extreme:</strong> {robustness.methods.eval_extreme}.
+        </li>
+        <li>{robustness.notes[0]}</li>
+        <li>{robustness.notes[1]}</li>
+      </ul>
+    </div>
+  );
+}
+
+const COURSE_NAME: Record<string, string> = { backroom_loop: 'backroom loop', traverse: 'traverse' };
+function OffCourse() {
+  const ids = Object.keys(robustness.off_course);
+  const rows: EvalPilot[] = ['expert', 'Maverick'];
+  return (
+    <div className="ova-table-scroll sv-table-wrap">
+      <table className="ova-table sv-table sv-evals">
+        <caption className="ova-sub">The 12 Dec student on three other courses, one clean flight each</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pilot</th>
+            {ids.map((k) => (
+              <th key={k} scope="col" className="ova-num">
+                {COURSE_NAME[k] ?? robustness.courses[k]?.label ?? k}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((id) => (
+            <tr key={id}>
+              <th scope="row">
+                <span className="sv-dot" style={{ ['--k' as string]: vtone(id) }} aria-hidden />
+                {VNAME[id]}
+              </th>
+              {ids.map((k) => {
+                const r = robustness.off_course[k][id];
+                return r ? <Score key={k} ok={r.ok} n={r.n} /> : <td key={k} className="ova-num sv-notrun">not run</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Robust() {
+  const c = updateChapter('robust');
+  return (
+    <Section c={c} layout="stack">
+      <SyncedPair
+        a={clip('u_noise_expert', VNAME.expert, 'The expert under 3 m position noise on the circuit.')}
+        b={clip('u_noise_student', VNAME.Maverick_cnd, 'Student v4 under the same noise on the circuit.')}
+        caption={c.video_caption}
+      />
+      <EvalStrip />
+      <OffCourse />
+    </Section>
+  );
+}
+
+/* Frame: height over time, coloured by c (one sequential scale, 14 to 50). */
+
+const C_LO = 14;
+const C_HI = 50;
+const cMix = (c: number) => `color-mix(in oklab, var(--sv-c-hi) ${Math.round(((c - C_LO) / (C_HI - C_LO)) * 100)}%, var(--sv-c-lo))`;
+
+const FW = 320;
+const FH = 220;
+const FPAD = { l: 30, r: 8, t: 34, b: 22 };
+const FTOP = 4; // metres: the chart is clipped here
+
+function FramePanel({ id }: { id: StudentId }) {
+  const p = frame.pilots[id];
+  if (!p) return null;
+  const T = frame.t[frame.t.length - 1];
+  const x = (t: number) => FPAD.l + (t / T) * (FW - FPAD.l - FPAD.r);
+  const y = (h: number) => FPAD.t + (1 - h / FTOP) * (FH - FPAD.t - FPAD.b);
+  const line = (hs: number[]) => hs.map((h, i) => `${i ? 'L' : 'M'}${x(frame.t[i]).toFixed(1)} ${y(h).toFixed(1)}`).join('');
+  const clipId = `sv-fclip-${id}`;
+  // Lines that leave the top: mark where, and how high they went.
+  const exits = p.height_m
+    .map((hs, i) => ({ i, at: hs.findIndex((h) => h > FTOP), max: Math.max(...hs) }))
+    .filter((e) => e.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  // Labels close together stack upwards.
+  const marks = exits.reduce<{ i: number; max: number; ex: number; level: number; ey: number }[]>((acc, e) => {
+    const ex = x(frame.t[e.at]);
+    const prev = acc[acc.length - 1];
+    const level = prev && ex - prev.ex < 46 ? prev.level + 1 : 0;
+    return [...acc, { i: e.i, max: e.max, ex, level, ey: FPAD.t - 6 - level * 11 }];
+  }, []);
+  // Draw the salient (high c) lines last, on top.
+  const order = p.height_m.map((_, i) => i).sort((a, b) => frame.frames[a].c - frame.frames[b].c);
+  const label = p.label.replace(/^Student /, '');
+  return (
+    <figure className="sv-fpanel">
+      <figcaption className="sv-fpanel-head">
+        <span className="sv-vtag">{SHORT[id]}</span> {label.replace(/^v\d \((.*)\)$/, '$1')}
+        <span className="sv-fpanel-score">{frac(p.summary.ok, p.summary.n)} passed</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${FW} ${FH}`} role="img" aria-label={`${p.label}: height of the ten nominal cart flights over ${T} s; ${p.summary.ok} of ${p.summary.n} passed; highest ${Math.max(...p.height_m.flat()).toFixed(1)} m`}>
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={FPAD.l} y={FPAD.t} width={FW - FPAD.l - FPAD.r} height={FH - FPAD.t - FPAD.b} />
+          </clipPath>
+        </defs>
+        {[0, 1, 2, 3, 4].map((h) => (
+          <g key={h}>
+            <line x1={FPAD.l} x2={FW - FPAD.r} y1={y(h)} y2={y(h)} className="sv-grid" />
+            <text x={FPAD.l - 5} y={y(h) + 3} className="sv-tick" textAnchor="end">
+              {h} m
+            </text>
+          </g>
+        ))}
+        {[0, 3, 6, 9].map((t) => (
+          <text key={t} x={x(t)} y={FH - 6} className="sv-tick" textAnchor="middle">
+            {t} s
+          </text>
+        ))}
+        <g clipPath={`url(#${clipId})`}>
+          {order.map((i) => (
+            <path key={i} d={line(p.height_m[i])} className="sv-fline" style={{ stroke: cMix(frame.frames[i].c) }} />
+          ))}
+          <path d={line(frame.desired_height_m)} className="sv-fcourse" />
+        </g>
+        {marks.map((mk) => (
+          <text key={mk.i} x={mk.ex} y={mk.ey} className="sv-tick sv-fexit" textAnchor="middle" style={{ fill: cMix(frame.frames[mk.i].c) }}>
+            ↑ {mk.max.toFixed(1)} m
+          </text>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+function FrameChart({ caption }: { caption?: string }) {
+  const ids: StudentId[] = ['Maverick', 'Maverick_c', 'Maverick_cn'];
+  const top = Math.max(...frame.desired_height_m);
+  return (
+    <div className="sv-frame-chart">
+      <div className="sv-fpanels">
+        {ids.map((id) => (
+          <FramePanel key={id} id={id} />
+        ))}
+      </div>
+      <div className="sv-flegend">
+        <span className="ova-small">c, thrust gain per kg</span>
+        <span className="sv-framp" aria-hidden>
+          <span>{C_LO}</span>
+          <span className="sv-framp-bar" />
+          <span>{C_HI}</span>
+        </span>
+        <span className="ova-small">
+          <span className="sv-fcourse-key" aria-hidden /> the course&rsquo;s height (top {top.toFixed(2)} m)
+        </span>
+      </div>
+      {caption && <p className="ova-chart-note">{caption}</p>}
+    </div>
+  );
+}
+
+export function Frame() {
+  const c = updateChapter('frame');
+  const v = frame.videos;
+  const ids: StudentId[] = ['Maverick', 'Maverick_c', 'Maverick_cn'];
+  return (
+    <Section c={c} layout="stack">
+      <FrameChart caption={c.chart_caption} />
+      <div className="sv-duo">
+        {c.equations && (
+          <div className="sv-eq">
+            <Equations eqs={c.equations} />
+          </div>
+        )}
+        <PickVideo
+          label="Student"
+          caption={c.video_caption}
+          clips={ids.map((id) => clip(v[id] as string, SHORT[id], `Flight 0 on the cart course through the camera of ${frame.pilots[id]?.label ?? SHORT[id]}.`))}
+        />
+      </div>
+    </Section>
+  );
+}
+
+/* DAgger: where each circuit flight stopped, v3 against v4. */
+
+const DW = 560;
+const DH = 250;
+const DPAD = { l: 64, r: 14, t: 22, b: 28 };
+const DMAX = 0.6;
+
+/** Dots stacked up and down from the row's line so none overlap (a small beeswarm). */
+function swarm(values: number[], x: (v: number) => number, r: number): number[] {
+  const placed: { x: number; dy: number }[] = [];
+  return values.map((v) => {
+    const px = x(v);
+    for (let k = 0; ; k++) {
+      const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * r * 2;
+      if (!placed.some((q) => Math.abs(q.x - px) < r * 2 && Math.abs(q.dy - dy) < r * 2)) {
+        placed.push({ x: px, dy });
+        return dy;
+      }
+    }
+  });
+}
+
+function StopPlot({ caption }: { caption?: string }) {
+  const circuit = robustness.courses.circuit;
+  const x = (v: number) => DPAD.l + (Math.min(v, DMAX) / DMAX) * (DW - DPAD.l - DPAD.r);
+  const rows: { id: StudentId; y: number }[] = [
+    { id: 'Maverick_cn', y: DPAD.t + 52 },
+    { id: 'Maverick_cnd', y: DPAD.t + 152 },
+  ];
+  const r = 3.3;
+  return (
+    <figure className="sv-chart">
+      <svg viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label="Distance from the goal where each circuit flight stopped, 43 flights each for v3 and v4, with the 0.5 m success line">
+        {[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((v) => (
+          <g key={v}>
+            <line x1={x(v)} x2={x(v)} y1={DPAD.t - 8} y2={DH - DPAD.b} className="sv-grid" />
+            <text x={x(v)} y={DH - 10} className="sv-tick" textAnchor="middle">
+              {v} m
+            </text>
+          </g>
+        ))}
+        <line x1={x(0.5)} x2={x(0.5)} y1={DPAD.t - 12} y2={DH - DPAD.b} className="sv-guide" />
+        <text x={x(0.5) - 4} y={DPAD.t - 4} className="sv-tick" textAnchor="end">
+          success: stop within 0.5 m
+        </text>
+        {rows.map(({ id, y }) => {
+          const fl = circuit.evals.flatMap((e) => e.pilots[id]?.flights ?? []);
+          const sorted = [...fl].sort((a, b) => a.end_m - b.end_m);
+          const dys = swarm(
+            sorted.map((f) => f.end_m),
+            x,
+            r,
+          );
+          const t = circuit.totals[id];
+          return (
+            <g key={id} style={{ ['--k' as string]: vtone(id) }}>
+              <text x={8} y={y - 2} className="sv-drow">
+                {SHORT[id]}
+              </text>
+              <text x={8} y={y + 12} className="sv-tick">
+                {t ? `${frac(t.ok, t.n)} passed` : ''}
+              </text>
+              {sorted.map((f, i) => (
+                <circle key={i} cx={x(f.end_m)} cy={y + dys[i]} r={r} className={f.ok ? 'sv-ddot' : 'sv-ddot sv-ddot-fail'}>
+                  <title>{`${SHORT[id]}: stopped ${f.end_m.toFixed(2)} m from the goal${f.ok ? '' : ' (failed the 1 m time-aligned rule)'}`}</title>
+                </circle>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="ova-chart-note">
+        {caption} Each dot is one flight ({rows.map(({ id }) => circuit.evals.reduce((a, e) => a + (e.pilots[id]?.flights?.length ?? 0), 0)).join(' and ')} flights). A hollow dot
+        stopped close enough but failed the time-aligned rule on the way.
+      </figcaption>
+    </figure>
+  );
+}
+
+export function Dagger() {
+  const c = updateChapter('dagger');
+  return (
+    <Section c={c}>
+      <StopPlot caption={c.chart_caption} />
+    </Section>
+  );
+}
+
+/* Courses: a student per course, four chosen in words. */
+
+/** "Tool box, 2.4 m hop" from the bundle's '“tool box” (2.4 m hop)'. */
+function courseName(label: string, query: string | null): string {
+  if (!query) return label.replace(/\s*\(.*\)$/, '');
+  const hop = /\(([^)]+)\)/.exec(label)?.[1];
+  const name = query.charAt(0).toUpperCase() + query.slice(1);
+  return hop ? `${name}, ${hop}` : name;
+}
+
+function CoursesTable({ columns }: { columns: string[] }) {
+  const best = (ok: number, n: number, other?: { ok: number; n: number }) => !!other && ok / n > other.ok / other.n;
+  return (
+    <div className="ova-table-scroll sv-table-wrap">
+      <table className="ova-table sv-table sv-evals">
+        <caption className="ova-sub">Five courses, 43 evaluation flights each: flights that passed / flights flown. The better of v3 and v4 in bold.</caption>
+        <thead>
+          <tr>
+            {columns.map((h, i) => (
+              <th key={h} scope="col" className={i >= 3 ? 'ova-num' : undefined}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {courses.courses.map((co) => {
+            const t = robustness.courses[co.course].totals;
+            const e = t.expert;
+            const v3 = t.Maverick_cn;
+            const v4 = t.Maverick_cnd;
+            return (
+              <tr key={co.course}>
+                <th scope="row">
+                  {courseName(co.label, co.query)}
+                  {co.course === 'sem_gate_red_tool_chest_6s' && <sup className="sv-fn">§</sup>}
+                </th>
+                <td>{co.query ? <>&ldquo;{co.query}&rdquo;</> : <span className="ova-muted">none, drawn by hand</span>}</td>
+                <td className="sv-nowrap">
+                  {co.path_length_m} m · {co.duration_s} s
+                </td>
+                <td className="ova-num">
+                  {e && frac(e.ok, e.n)}
+                  <sup className="sv-fn">*</sup>
+                  {co.expert === 'Viper_fixed' && <sup className="sv-fn">†</sup>}
+                </td>
+                <td className={`ova-num${v3 && best(v3.ok, v3.n, v4) ? ' sv-strong' : ''}`}>
+                  {v3 && frac(v3.ok, v3.n)}
+                  {v3 && v3.n !== 43 && <sup className="sv-fn">‡</sup>}
+                </td>
+                <td className={`ova-num${v4 && best(v4.ok, v4.n, v3) ? ' sv-strong' : ''}`}>{v4 && frac(v4.ok, v4.n)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <ul className="sv-notes">
+        <li>
+          * The expert&rsquo;s low totals are the noise tests, by design: it steers by the position it is told, so it fails every
+          challenged and extreme flight (22 of the 43, all with 3 m position noise) and passes the clean and nominal ones (all but one
+          nominal flight on the cart).
+        </li>
+        <li>
+          † On the two short hops the expert keeps the course&rsquo;s own times (3 s and 6 s) instead of re-timing it; the 8 m hop&rsquo;s
+          course is a copy of the original with its duration changed from 3 s to 6 s.
+        </li>
+        <li>‡ The cart&rsquo;s seed-0 extreme flight was only run for v4, so v3 has 42.</li>
+        <li>
+          § The 8 m hop fails on timing, not accuracy: all but one of its failures end within 0.45 m of the goal. With a 1.5 m rule it would be
+          39 / 43 and 40 / 43.
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+export function Courses() {
+  const c = updateChapter('courses');
+  const labels = { expert: VNAME.expert, Maverick_cn: VNAME.Maverick_cn, Maverick_cnd: VNAME.Maverick_cnd };
+  return (
+    <Section c={c} layout="stack">
+      <CoursesStage options={courses.courses.map((co) => ({ id: co.course, label: courseName(co.label, co.query), duration: co.duration_s }))} labels={labels} />
+      <CoursesTable columns={c.table_columns ?? []} />
+      <details className="sv-details">
+        <summary>{c.image_caption}</summary>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`${IMG_BASE}courses_sheet.jpg`}
+          width={1920}
+          height={900}
+          loading="lazy"
+          alt="Six onboard frames from each course's clean flight by student v4, start to stop, one row per course"
+        />
+      </details>
+    </Section>
+  );
+}
+
+function CourseCostTable() {
+  const { rows, note } = update.replace.cost;
+  return (
+    <div className="ova-table-scroll sv-table-wrap">
+      <table className="ova-table sv-table">
+        <caption className="ova-sub">Phase 6: a new course from start to finish</caption>
+        <thead>
+          <tr>
+            <th scope="col">Course</th>
+            <th scope="col" className="ova-num">
+              Rollouts kept
+            </th>
+            <th scope="col" className="ova-num">
+              Rollout data
+            </th>
+            <th scope="col" className="ova-num">
+              Both students and all 86 evaluation flights
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.course}>
+              <th scope="row">{r.course}</th>
+              <td className="ova-num">{int(r.rollouts_kept)}</td>
+              <td className="ova-num">{r.rollout_gb} GB</td>
+              <td className="ova-num sv-strong">{r.both_students_and_evals}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="ova-chart-note">{note}</p>
+    </div>
   );
 }

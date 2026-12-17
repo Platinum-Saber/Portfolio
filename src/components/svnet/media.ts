@@ -104,5 +104,17 @@ export function useFrameClock(ref: RefObject<HTMLVideoElement | null>, fn: (t: n
 
 /** Starts a muted video, ignoring the AbortError a quick pause causes. */
 export function playQuietly(v: HTMLVideoElement | null) {
-  v?.play().catch(() => {});
+  if (!v) return;
+  if (v.getAttribute('src')) {
+    v.play().catch(() => {});
+    return;
+  }
+  // Reached in one jump (a deep link): the lazy src lands on the next render, so wait for it briefly.
+  const t0 = performance.now();
+  const wait = () => {
+    if (!v.isConnected) return;
+    if (v.getAttribute('src')) v.play().catch(() => {});
+    else if (performance.now() - t0 < 1500) requestAnimationFrame(wait);
+  };
+  requestAnimationFrame(wait);
 }

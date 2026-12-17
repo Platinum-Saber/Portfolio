@@ -5,6 +5,7 @@ import { ContextLossGuard } from '@/lib/r3f/ContextLossGuard';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls } from '@react-three/drei';
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -19,7 +20,7 @@ import type { Line2 } from 'three-stdlib';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
 import { cropBox } from '@/lib/semantic/cropBox';
 import type { PointData } from '@/lib/semantic/points';
-import type { Flights, PilotId, Vec3 } from '@/lib/svnet/types';
+import type { Course, Flights, PilotId, Vec3 } from '@/lib/svnet/types';
 
 /** The 3D views are dark in both themes (like every canvas on the site), so their colours are fixed. */
 export const PILOT_HEX: Record<PilotId, string> = {
@@ -28,6 +29,8 @@ export const PILOT_HEX: Record<PilotId, string> = {
   p4_wide: '#f2b54a',
   p4_beta_wide: '#3ddba0',
 };
+/** v3 and v4 continue the progression past v1's green: cyan, then blue. */
+export const STUDENT_HEX = { v3: '#38c6e8', v4: '#7d95ff' } as const;
 
 /*
  * The flight's volume (the brief): x -1.7..1.9, y 0.7, z -7.3..0, the floor
@@ -106,21 +109,24 @@ function Room({ data }: { data: PointData }) {
 }
 
 /** Pulls the camera back on narrow (portrait) canvases so the whole circuit stays in frame. */
-function Fit() {
+type View = { target: Vec3; camera: Vec3 };
+const ROOM_VIEW: View = { target: TARGET, camera: CAMERA };
+
+function Fit({ view }: { view: View }) {
   const camera = useThree((s) => s.camera);
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   useEffect(() => {
     const k = aspect < 1.5 ? (1.5 / aspect) ** 0.85 : 1;
-    camera.position.set(...TARGET.map((t, a) => t + (CAMERA[a] - t) * k) as Vec3);
-    camera.lookAt(...TARGET);
-  }, [camera, aspect]);
+    camera.position.set(...view.target.map((t, a) => t + (view.camera[a] - t) * k) as Vec3);
+    camera.lookAt(...view.target);
+  }, [camera, aspect, view]);
   return null;
 }
 
-function Controls() {
+function Controls({ view }: { view: View }) {
   return (
     <OrbitControls
-      target={TARGET}
+      target={view.target}
       enablePan={false}
       enableDamping
       minDistance={3.5}
@@ -131,14 +137,14 @@ function Controls() {
   );
 }
 
-function Shell({ children, active, label }: { children: React.ReactNode; active: boolean; label: string }) {
+function Shell({ children, active, label, view = ROOM_VIEW }: { children: React.ReactNode; active: boolean; label: string; view?: View }) {
   return (
     <Canvas
       className="sv-canvas"
       events={safeCanvasEvents}
       dpr={[1, 2]}
       frameloop={active ? 'always' : 'never'}
-      camera={{ position: CAMERA, fov: 42, near: 0.05, far: 200 }}
+      camera={{ position: view.camera, fov: 42, near: 0.05, far: 200 }}
       gl={{ antialias: true }}
       aria-label={label}
       role="img"
@@ -146,8 +152,8 @@ function Shell({ children, active, label }: { children: React.ReactNode; active:
       <ContextLossGuard />
       <color attach="background" args={['#07090c']} />
       {children}
-      <Fit />
-      <Controls />
+      <Fit view={view} />
+      <Controls view={view} />
     </Canvas>
   );
 }
@@ -212,40 +218,51 @@ function at(three: Vec3[], t: number, dt: number, out: Vec3): Vec3 {
   return out;
 }
 
+/**
+ * One pilot on the shared clock: a dot and a fading 1 s trail. With `clip`, a
+ * pilot that leaves the room is not drawn and a label at the point where it
+ * left says how far off it is (the circuit's narrow-data student).
+ */
 function Pilot({
-  id,
-  flights,
+  three,
+  err,
+  dt,
+  colour,
   clock,
+  clip = false,
+  size = 0.075,
 }: {
-  id: PilotId;
-  flights: Flights;
+  three: Vec3[];
+  err: number[];
+  dt: number;
+  colour: string;
   clock: RefObject<number>;
+  clip?: boolean;
+  size?: number;
 }) {
-  const p = flights.pilots[id];
-  const dt = flights.dt_s;
   const dot = useRef<Mesh>(null);
   const line = useRef<Line2>(null);
   const tag = useRef<Group>(null);
   const tagText = useRef<HTMLSpanElement>(null);
-  const base = useMemo(() => new Color(PILOT_HEX[id]), [id]);
+  const base = useMemo(() => new Color(colour), [colour]);
   // Per-frame scratch, written in useFrame (a ref: React never reads it).
   const scratch = useRef({
     pos: new Float32Array((TRAIL + 1) * 3),
     col: new Float32Array((TRAIL + 1) * 3),
     v: [0, 0, 0] as Vec3,
-    last: [...p.three[0]] as Vec3,
+    last: [...three[0]] as Vec3,
   });
-  const initial = useMemo(() => Array.from({ length: TRAIL + 1 }, () => p.three[0]), [p]);
+  const initial = useMemo(() => Array.from({ length: TRAIL + 1 }, () => three[0]), [three]);
 
   useFrame(() => {
     const t = clock.current ?? 0;
     const { pos, col, v, last } = scratch.current;
     for (let k = 0; k <= TRAIL; k++) {
       const tk = Math.max(0, t - (TRAIL - k) * dt);
-      at(p.three, tk, dt, v);
+      at(three, tk, dt, v);
       const fade = (k / TRAIL) ** 1.4;
       const under = v[1] < 0 ? Math.max(0, 1 + v[1] / 0.4) : 1; // fades out below the floor
-      const keep = inRoom(v) ? 1 : 0;
+      const keep = !clip || inRoom(v) ? 1 : 0;
       const w = fade * under * keep;
       pos.set(v, k * 3);
       col[k * 3] = base.r * w;
@@ -257,8 +274,8 @@ function Pilot({
       g.setPositions(pos);
       g.setColors(col);
     }
-    at(p.three, t, dt, v);
-    const inside = inRoom(v) && v[1] > -0.05;
+    at(three, t, dt, v);
+    const inside = !clip || (inRoom(v) && v[1] > -0.05);
     if (dot.current) {
       dot.current.visible = inside;
       dot.current.position.set(...v);
@@ -272,23 +289,23 @@ function Pilot({
     if (el) {
       el.style.display = inside ? 'none' : '';
       if (!inside) {
-        const i = Math.min(p.err_m.length - 1, Math.round(t / dt));
-        el.textContent = `${Math.round(p.err_m[i])} m off`;
+        const i = Math.min(err.length - 1, Math.round(t / dt));
+        el.textContent = `${Math.round(err[i])} m off`;
       }
     }
   });
 
   return (
     <group>
-      <Line ref={line} points={initial} vertexColors={initial.map(() => [0, 0, 0] as Vec3)} lineWidth={id === 'expert' ? 2.5 : 3.2} />
+      <Line ref={line} points={initial} vertexColors={initial.map(() => [0, 0, 0] as Vec3)} lineWidth={size < 0.07 ? 2.5 : 3.2} />
       <mesh ref={dot} renderOrder={10}>
-        <sphereGeometry args={[id === 'expert' ? 0.06 : 0.075, 16, 12]} />
-        <meshBasicMaterial color={PILOT_HEX[id]} toneMapped={false} depthTest={false} transparent />
+        <sphereGeometry args={[size, 16, 12]} />
+        <meshBasicMaterial color={colour} toneMapped={false} depthTest={false} transparent />
       </mesh>
-      {id !== 'expert' && (
+      {clip && (
         <group ref={tag} visible={false}>
           <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-            <span ref={tagText} className="sv-off-tag" style={{ ['--k' as string]: PILOT_HEX[id], display: 'none' }} />
+            <span ref={tagText} className="sv-off-tag" style={{ ['--k' as string]: colour, display: 'none' }} />
           </Html>
         </group>
       )}
@@ -319,8 +336,98 @@ export function ReplayCanvas({
         </mesh>
       ))}
       {ids.map((id) => (
-        <Pilot key={id} id={id} flights={flights} clock={clock} />
+        <Pilot
+          key={id}
+          three={flights.pilots[id].three}
+          err={flights.pilots[id].err_m}
+          dt={flights.dt_s}
+          colour={PILOT_HEX[id]}
+          clock={clock}
+          clip={id !== 'expert'}
+          size={id === 'expert' ? 0.06 : 0.075}
+        />
       ))}
+    </Shell>
+  );
+}
+
+/* -- the courses ------------------------------------------------------------ */
+
+/** A view that frames the course's path and its object, from the same side as the circuit's. */
+function courseView(c: Course): View {
+  const pts: Vec3[] = [...c.desired_three];
+  if (c.object) pts.push(c.object.extent_three.lo, c.object.extent_three.hi, c.object.approach_three);
+  const lo = [0, 1, 2].map((a) => Math.min(...pts.map((p) => p[a])));
+  const hi = [0, 1, 2].map((a) => Math.max(...pts.map((p) => p[a])));
+  const target = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2) as Vec3;
+  target[1] = Math.max(0.3, target[1] - 0.4);
+  const span = Math.max(hi[0] - lo[0], hi[2] - lo[2], 2.5);
+  const dir = [CAMERA[0] - TARGET[0], CAMERA[1] - TARGET[1], CAMERA[2] - TARGET[2]];
+  const len = Math.hypot(...dir);
+  const dist = span * 0.75 + 2.6;
+  return { target, camera: target.map((t, a) => t + (dir[a] / len) * dist) as Vec3 };
+}
+
+/** The object the phrase resolved to: its extent as a translucent box (the bundle's lo/hi are per-axis corners, in any order), with the phrase. */
+function ObjectBox({ c }: { c: Course }) {
+  const o = c.object;
+  if (!o) return null;
+  const { lo, hi } = o.extent_three;
+  const mid = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2) as Vec3;
+  const size = [0, 1, 2].map((a) => Math.abs(hi[a] - lo[a])) as Vec3;
+  const top: Vec3 = [mid[0], Math.max(lo[1], hi[1]) + 0.12, mid[2]];
+  return (
+    <group>
+      <mesh position={mid} renderOrder={4}>
+        <boxGeometry args={size} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.1} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <lineSegments position={mid} renderOrder={4}>
+        <edgesGeometry args={[new BoxGeometry(...size)]} />
+        <lineBasicMaterial color="#ffffff" transparent opacity={0.9} toneMapped={false} />
+      </lineSegments>
+      <group position={top}>
+        <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <span className="sv-phrase-tag">&ldquo;{c.query}&rdquo;</span>
+        </Html>
+      </group>
+      <mesh position={o.approach_three} renderOrder={6}>
+        <torusGeometry args={[0.13, 0.018, 8, 32]} />
+        <meshBasicMaterial color="#e9eef3" toneMapped={false} depthTest={false} transparent />
+      </mesh>
+    </group>
+  );
+}
+
+export function CoursesCanvas({
+  data,
+  course,
+  dt,
+  clock,
+  active,
+}: {
+  data: PointData;
+  course: Course;
+  dt: number;
+  clock: RefObject<number>;
+  active: boolean;
+}) {
+  const view = useMemo(() => courseView(course), [course]);
+  const goal = course.object?.approach_three ?? course.desired_three[course.desired_three.length - 1];
+  return (
+    <Shell active={active} view={view} label={`The ${course.query ? `“${course.query}”` : 'circuit'} course over the room's point cloud: the expert's path, the goal, and students v3 and v4 flying it`}>
+      <Room data={data} />
+      <Line points={course.desired_three} color={PILOT_HEX.expert} lineWidth={1.6} transparent opacity={0.8} />
+      <ObjectBox c={course} />
+      {!course.object && (
+        <mesh position={goal} renderOrder={6}>
+          <torusGeometry args={[0.13, 0.018, 8, 32]} />
+          <meshBasicMaterial color="#e9eef3" toneMapped={false} depthTest={false} transparent />
+        </mesh>
+      )}
+      <Pilot key={`${course.course}-expert`} three={course.flights.expert.three} err={course.flights.expert.err_m} dt={dt} colour={PILOT_HEX.expert} clock={clock} size={0.05} />
+      <Pilot key={`${course.course}-v3`} three={course.flights.Maverick_cn.three} err={course.flights.Maverick_cn.err_m} dt={dt} colour={STUDENT_HEX.v3} clock={clock} />
+      <Pilot key={`${course.course}-v4`} three={course.flights.Maverick_cnd.three} err={course.flights.Maverick_cnd.err_m} dt={dt} colour={STUDENT_HEX.v4} clock={clock} />
     </Shell>
   );
 }

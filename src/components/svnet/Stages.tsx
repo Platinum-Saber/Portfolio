@@ -4,12 +4,13 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useReducedMotion } from '@/lib/chibi/useScrollProgress';
 import { loadPoints, type PointData } from '@/lib/semantic/points';
-import type { Flights, PilotId, Training, Vec3 } from '@/lib/svnet/types';
+import type { Courses, Flights, PilotId, Training, Vec3 } from '@/lib/svnet/types';
 import { useWebGLSupport } from '@/components/explore/useWebGLSupport';
 import { claim, playQuietly, release, useInView, useNear, type Player } from './media';
 
 const CoverageCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.CoverageCanvas), { ssr: false });
 const ReplayCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.ReplayCanvas), { ssr: false });
+const CoursesCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.CoursesCanvas), { ssr: false });
 
 const DATA = '/data/svnet/';
 const VIDEO = '/video/svnet/';
@@ -77,11 +78,20 @@ function useStageData<T>(box: React.RefObject<Element | null>, extra: () => Prom
   return { support, phone, asked, ask: () => setAsked(true), state };
 }
 
-function Cover({ text, onLoad, note }: { text: string; onLoad?: () => void; note?: string }) {
+type CoverImg = { src: string; alt: string; width: number; height: number };
+const FRAMES: CoverImg = { src: COVER, alt: 'One onboard frame every 2 s for the expert and the three students, one row each', width: 2240, height: 720 };
+const SHEET: CoverImg = {
+  src: '/images/svnet/courses_sheet.jpg',
+  alt: 'Six onboard frames from each course’s clean flight by student v4, start to stop, one row per course',
+  width: 1920,
+  height: 900,
+};
+
+function Cover({ text, onLoad, note, img = FRAMES }: { text: string; onLoad?: () => void; note?: string; img?: CoverImg }) {
   return (
     <div className="sv-cover">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={COVER} alt="One onboard frame every 2 s for the expert and the three students, one row each" width={2240} height={720} loading="lazy" />
+      <img src={img.src} alt={img.alt} width={img.width} height={img.height} loading="lazy" />
       <div className="sv-cover-bar">
         {onLoad ? (
           <button type="button" className="ova-btn" onClick={onLoad}>
@@ -145,35 +155,20 @@ export function CoverageStage({ labels }: { labels: { narrow: string; wide: stri
   );
 }
 
-/* -- the replay ------------------------------------------------------------- */
-
-const ORDER: PilotId[] = ['expert', 'p4_smoke', 'p4_wide', 'p4_beta_wide'];
-const loadFlights = () => json<Flights>('flights.json');
+/* -- one clock for a replay and its onboard video ---------------------------- */
 
 /**
- * Three students, one course: the expert and the three students over the
- * room on one clock (play / pause, scrubber, 0.5x / 1x; space and the arrow
- * keys), with the onboard video of the pilot picked beside it, synced.
+ * The replay's clock: while playing it follows the picked video's frames (real
+ * time x speed until that can play); the scrubber and the time label are
+ * painted from it directly. One player on the media bus.
  */
-export function Replay({ labels, duration }: { labels: Record<PilotId, string>; duration: number }) {
-  const reduced = useReducedMotion();
-  const box = useRef<HTMLDivElement>(null);
-  const stageBox = useRef<HTMLDivElement>(null);
-  const on = useOnScreen(stageBox);
-  const { support, phone, asked, ask, state } = useStageData<Flights>(stageBox, loadFlights);
-  const ready = state && state !== 'error' ? state : null;
-
+function useReplayClock(duration: number, src: string | undefined) {
   const clock = useRef(0);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [pick, setPick] = useState<PilotId>('p4_smoke');
   const video = useRef<HTMLVideoElement>(null);
   const range = useRef<HTMLInputElement>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const started = useRef(false);
-
-  const src = ready ? VIDEO + ready.extra.pilots[pick].video.replace(/^video\//, '') : undefined;
-  const poster = src?.replace(/\.mp4$/, '.jpg');
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
 
   const paint = useCallback(() => {
     const t = clock.current;
@@ -198,7 +193,6 @@ export function Replay({ labels, duration }: { labels: Record<PilotId, string>; 
     [duration, paint],
   );
 
-  // The clock: while playing it follows the picked video (real time x speed until that can play).
   useEffect(() => {
     const v = video.current;
     if (!playing) {
@@ -233,15 +227,67 @@ export function Replay({ labels, duration }: { labels: Record<PilotId, string>; 
 
   useEffect(() => () => release(player), [player]);
 
-  // Start once as the reader arrives (not under reduced motion); stop when they leave.
-  const enter = useCallback(() => {
-    if (reduced || started.current || !ready) return;
-    started.current = true;
-    play();
-  }, [reduced, ready, play]);
-  useInView(stageBox, enter, pause, 0.5);
+  return { clock, video, range, label, playing, speed, setSpeed, play, pause, seek };
+}
 
-  const onKey = (e: React.KeyboardEvent) => {
+function ClockBar({
+  hidden,
+  ready,
+  playing,
+  play,
+  pause,
+  seek,
+  duration,
+  speed,
+  setSpeed,
+  range,
+  label,
+}: {
+  hidden: boolean;
+  ready: boolean;
+  playing: boolean;
+  play: () => void;
+  pause: () => void;
+  seek: (t: number) => void;
+  duration: number;
+  speed: number;
+  setSpeed: (s: number) => void;
+  range: React.RefObject<HTMLInputElement | null>;
+  label: React.RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    <div className="sv-clock" hidden={hidden}>
+      <button type="button" className="sv-chip" onClick={playing ? pause : play} aria-label={playing ? 'Pause' : 'Play'} disabled={!ready}>
+        {playing ? 'Pause' : 'Play'}
+      </button>
+      <input
+        ref={range}
+        type="range"
+        min={0}
+        max={duration}
+        step={0.05}
+        defaultValue={0}
+        aria-label="Time"
+        disabled={!ready}
+        onInput={(e) => seek(Number(e.currentTarget.value))}
+      />
+      <span ref={label} className="sv-clock-t">
+        0.00 s
+      </span>
+      <div className="sv-seg" role="group" aria-label="Speed">
+        {[0.5, 1].map((s) => (
+          <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+            {s}×
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function keys(playing: boolean, play: () => void, pause: () => void, seek: (t: number) => void, clock: React.RefObject<number>) {
+  return (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).closest('button, input')) return;
     if (e.key === ' ' || e.key === 'k') {
       e.preventDefault();
       if (playing) pause();
@@ -251,7 +297,42 @@ export function Replay({ labels, duration }: { labels: Record<PilotId, string>; 
       seek(clock.current + (e.key === 'ArrowLeft' ? -0.5 : 0.5));
     }
   };
+}
 
+/* -- the replay ------------------------------------------------------------- */
+
+const ORDER: PilotId[] = ['expert', 'p4_smoke', 'p4_wide', 'p4_beta_wide'];
+const loadFlights = () => json<Flights>('flights.json');
+
+/**
+ * Three students, one course: the expert and the three students over the
+ * room on one clock (play / pause, scrubber, 0.5x / 1x; space and the arrow
+ * keys), with the onboard video of the pilot picked beside it, synced.
+ */
+export function Replay({ labels, duration }: { labels: Record<PilotId, string>; duration: number }) {
+  const reduced = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const stageBox = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(stageBox);
+  const { support, phone, asked, ask, state } = useStageData<Flights>(stageBox, loadFlights);
+  const ready = state && state !== 'error' ? state : null;
+
+  const started = useRef(false);
+  const [pick, setPick] = useState<PilotId>('p4_smoke');
+
+  const src = ready ? VIDEO + ready.extra.pilots[pick].video.replace(/^video\//, '') : undefined;
+  const poster = src?.replace(/\.mp4$/, '.jpg');
+  const { clock, video, range, label, playing, speed, setSpeed, play, pause, seek } = useReplayClock(duration, src);
+
+  // Start once as the reader arrives (not under reduced motion); stop when they leave.
+  const enter = useCallback(() => {
+    if (reduced || started.current || !ready) return;
+    started.current = true;
+    play();
+  }, [reduced, ready, play]);
+  useInView(stageBox, enter, pause, 0.5);
+
+  const onKey = keys(playing, play, pause, seek, clock);
 
   if (support === 'unsupported' || state === 'error') {
     return (
@@ -302,32 +383,155 @@ export function Replay({ labels, duration }: { labels: Record<PilotId, string>; 
           </div>
         </div>
       </div>
-      <div className="sv-clock" hidden={!ready && phone}>
-        <button type="button" className="sv-chip" onClick={playing ? pause : play} aria-label={playing ? 'Pause' : 'Play'} disabled={!ready}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <input
-          ref={range}
-          type="range"
-          min={0}
-          max={duration}
-          step={0.05}
-          defaultValue={0}
-          aria-label="Time"
-          disabled={!ready}
-          onInput={(e) => seek(Number(e.currentTarget.value))}
-        />
-        <span ref={label} className="sv-clock-t">
-          0.00 s
-        </span>
-        <div className="sv-seg" role="group" aria-label="Speed">
-          {[0.5, 1].map((s) => (
-            <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-              {s}×
-            </button>
-          ))}
-        </div>
+      <ClockBar
+        hidden={!ready && phone}
+        ready={!!ready}
+        playing={playing}
+        play={play}
+        pause={pause}
+        seek={seek}
+        duration={duration}
+        speed={speed}
+        setSpeed={setSpeed}
+        range={range}
+        label={label}
+      />
+    </div>
+  );
+}
+
+/* -- the courses ------------------------------------------------------------ */
+
+type CoursePilot = 'expert' | 'Maverick_cn' | 'Maverick_cnd';
+const COURSE_PILOTS: CoursePilot[] = ['expert', 'Maverick_cn', 'Maverick_cnd'];
+const COURSE_TONE: Record<CoursePilot, string> = { expert: 'var(--sv-expert)', Maverick_cn: 'var(--sv-v3)', Maverick_cnd: 'var(--sv-v4)' };
+const loadCourses = () => json<Courses>('courses.json');
+
+/**
+ * Phase 6: pick a course; its expert path, the object its phrase resolved to,
+ * the goal and students v3 and v4 replay over the room on one clock, with the
+ * picked pilot's onboard video beside it, synced.
+ */
+export function CoursesStage({
+  options,
+  labels,
+}: {
+  options: { id: string; label: string; duration: number }[];
+  labels: Record<CoursePilot, string>;
+}) {
+  const reduced = useReducedMotion();
+  const stageBox = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(stageBox);
+  const { support, phone, asked, ask, state } = useStageData<Courses>(stageBox, loadCourses);
+  const ready = state && state !== 'error' ? state : null;
+
+  const [courseId, setCourseId] = useState(options[0].id);
+  const [pick, setPick] = useState<CoursePilot>('Maverick_cnd');
+  const opt = options.find((o) => o.id === courseId) ?? options[0];
+  const course = ready?.extra.courses.find((c) => c.course === courseId) ?? null;
+  const duration = opt.duration;
+
+  const started = useRef(false);
+  const src = course ? `${VIDEO}${course.videos[pick]}.mp4` : undefined;
+  const poster = src?.replace(/\.mp4$/, '.jpg');
+  const { clock, video, range, label, playing, speed, setSpeed, play, pause, seek } = useReplayClock(duration, src);
+
+  const enter = useCallback(() => {
+    if (reduced || started.current || !ready) return;
+    started.current = true;
+    play();
+  }, [reduced, ready, play]);
+  useInView(stageBox, enter, pause, 0.5);
+
+  const choose = (id: string) => {
+    if (id === courseId) return;
+    pause();
+    seek(0);
+    setCourseId(id);
+  };
+
+  const onKey = keys(playing, play, pause, seek, clock);
+  const fallback = support === 'unsupported' || state === 'error';
+
+  return (
+    <div className="sv-replay sv-courses" tabIndex={fallback ? undefined : 0} onKeyDown={fallback ? undefined : onKey} aria-label="Course replay. Space plays or pauses; the arrow keys step half a second.">
+      <div className="sv-seg sv-course-pick" role="radiogroup" aria-label="Course">
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={o.id === courseId} onClick={() => choose(o.id)}>
+            {o.label}
+          </button>
+        ))}
       </div>
+      {fallback ? (
+        <Cover img={SHEET} text={state === 'error' ? 'The replay couldn’t load. Here are six onboard frames from each course.' : 'The replay needs WebGL. Here are six onboard frames from each course.'} />
+      ) : (
+        <>
+          <div className="sv-replay-grid">
+            <div className="sv-stage hud" ref={stageBox}>
+              {ready && course ? (
+                <CoursesCanvas data={ready.points} course={course} dt={ready.extra.dt_s} clock={clock} active={on} />
+              ) : phone && !asked ? (
+                <Cover img={SHEET} text="Load the 3D replay" onLoad={ask} note="About 1.9 MB: the room's points and the five courses." />
+              ) : (
+                <div className="sv-loading">Loading the room…</div>
+              )}
+              {ready && (
+                <ul className="sv-replay-key" aria-label="Key">
+                  <li style={{ ['--k' as string]: 'var(--sv-expert)' }}>
+                    <span className="ova-key-dot" aria-hidden /> {labels.expert}&rsquo;s path
+                  </li>
+                  <li style={{ ['--k' as string]: 'var(--sv-v3)' }}>
+                    <span className="ova-key-dot" aria-hidden /> {labels.Maverick_cn}
+                  </li>
+                  <li style={{ ['--k' as string]: 'var(--sv-v4)' }}>
+                    <span className="ova-key-dot" aria-hidden /> {labels.Maverick_cnd}
+                  </li>
+                  {course?.object && (
+                    <li style={{ ['--k' as string]: 'var(--sv-object)' }}>
+                      <span className="ova-key-dot sv-key-box" aria-hidden /> the object &ldquo;{course.query}&rdquo; resolved to; ring: the goal
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+            <div className="sv-replay-side" hidden={!ready && phone}>
+              <div className="sv-frame">
+                <video
+                  ref={video}
+                  key={src}
+                  src={src}
+                  poster={poster}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  aria-label={`Onboard camera, ${opt.label}: ${labels[pick]}`}
+                  onLoadedMetadata={(e) => (e.currentTarget.currentTime = clock.current)}
+                />
+              </div>
+              <div className="sv-seg sv-pick" role="radiogroup" aria-label="Onboard video">
+                {COURSE_PILOTS.map((id) => (
+                  <button key={id} type="button" role="radio" aria-checked={pick === id} style={{ ['--k' as string]: COURSE_TONE[id] }} onClick={() => setPick(id)}>
+                    <span className="ova-key-dot" aria-hidden /> {labels[id]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <ClockBar
+            hidden={!ready && phone}
+            ready={!!ready}
+            playing={playing}
+            play={play}
+            pause={pause}
+            seek={seek}
+            duration={duration}
+            speed={speed}
+            setSpeed={setSpeed}
+            range={range}
+            label={label}
+          />
+        </>
+      )}
     </div>
   );
 }

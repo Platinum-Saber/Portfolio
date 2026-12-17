@@ -1075,9 +1075,9 @@ function CoursesTable({ columns }: { columns: string[] }) {
       </table>
       <ul className="sv-notes">
         <li>
-          * The expert&rsquo;s low totals are the noise tests, by design: it steers by the position it is told, so it fails every
-          challenged and extreme flight (22 of the 43, all with 3 m position noise) and passes the clean and nominal ones (all but one
-          nominal flight on the cart).
+          * The expert&rsquo;s low totals are the noise tests, by design: it steers by the position it is told, so on every course it fails
+          the 22 challenged and extreme flights, all with 3 m position noise, and passes the rest. The cart is the one exception: 23
+          failures there, the 22 noise flights plus one normal flight (seed 1, flight 0).
         </li>
         <li>
           † On the two short hops the expert keeps the course&rsquo;s own times (3 s and 6 s) instead of re-timing it; the 8 m hop&rsquo;s

@@ -17,7 +17,12 @@ import updateJson from '../../../public/data/svnet/update_17dec.json';
 import robustnessJson from '../../../public/data/svnet/robustness.json';
 import frameJson from '../../../public/data/svnet/frame.json';
 import coursesJson from '../../../public/data/svnet/courses.json';
-import type { Chapter, CohortId, Content, Courses, Coverage, Flights, FrameData, Metrics, Paper, Robustness, StudentId, Training, Update, UpdateChapter, Videos } from './types';
+import update30Json from '../../../public/data/svnet/update_30dec.json';
+import loopJson from '../../../public/data/svnet/loop.json';
+import gainJson from '../../../public/data/svnet/gain.json';
+import hoverJson from '../../../public/data/svnet/hover.json';
+import offsetJson from '../../../public/data/svnet/offset.json';
+import type { Chapter, CohortId, Content, Courses, Coverage, Flights, FrameData, Gain, Hover, Loop, Metrics, NewChapter, Offset, Paper, Robustness, StudentId, Training, Update, Update30, UpdateChapter, Videos } from './types';
 
 export const content = contentJson as unknown as Content;
 export const metrics = metricsJson as unknown as Metrics;
@@ -27,6 +32,13 @@ export const update = updateJson as unknown as Update;
 export const robustness = robustnessJson as unknown as Robustness;
 export const frame = frameJson as unknown as FrameData;
 export const courses = coursesJson as unknown as Courses;
+
+/** 30 Dec: the page's current intro, honesty notes, limits and provenance, and four more chapters. */
+export const update30 = update30Json as unknown as Update30;
+export const loop = loopJson as unknown as Loop;
+export const gain = gainJson as unknown as Gain;
+export const hover = hoverJson as unknown as Hover;
+export const offset = offsetJson as unknown as Offset;
 
 /** Papers, with the roles the 17 Dec update rewrote. */
 export const papers = (papersJson as unknown as { papers: Paper[] }).papers.map((p) => ({
@@ -43,7 +55,22 @@ export const VERSION: Record<StudentId, 'v1' | 'v2' | 'v3' | 'v4'> = {
 };
 
 /** The 17 Dec chapters; the DAgger chapter leans on the DAgger paper (its 17 Dec role: "the idea behind v4"). */
-const updateChapters: UpdateChapter[] = update.chapters.map((c) => (c.id === 'dagger' ? { ...c, papers: ['dagger'] } : c));
+const updateChapters: UpdateChapter[] = update.chapters.map((c) => {
+  // The 30 Dec bundle corrects one line of the courses chapter and adds a last line to it and to this one.
+  if (c.id === 'dagger') return { ...c, papers: ['dagger'], detail: [...(c.detail ?? []), update30.replace.dagger_chapter.last_detail_append] };
+  if (c.id === 'courses') {
+    const { replace_detail: r, last_detail_append } = update30.replace.courses_chapter;
+    if (!c.detail?.some((d) => d.startsWith(r.starts_with))) throw new Error('svnet: the courses line to correct is gone');
+    return { ...c, detail: [...c.detail.map((d) => (d.startsWith(r.starts_with) ? r.with : d)), last_detail_append] };
+  }
+  return c;
+});
+
+export const newChapter = (id: string): NewChapter => {
+  const c = update30.chapters.find((ch) => ch.id === id);
+  if (!c) throw new Error(`svnet: no 30 Dec chapter ${id}`);
+  return c;
+};
 
 export const updateChapter = (id: string): UpdateChapter => {
   const c = updateChapters.find((ch) => ch.id === id);

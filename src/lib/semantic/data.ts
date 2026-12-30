@@ -13,11 +13,13 @@ import contentJson from '../../../public/data/semantic/content.json';
 import chartsJson from '../../../public/data/semantic/charts.json';
 import examplesJson from '../../../public/data/semantic/examples.json';
 import papersJson from '../../../public/data/semantic/papers.json';
-import type { Block, Charts, Content, Examples, Papers } from './types';
+import judgeJson from '../../../public/data/semantic/judge.json';
+import type { Block, Charts, Content, Examples, Judge, Papers } from './types';
 
 export const content = contentJson as unknown as Content;
 export const charts = chartsJson as unknown as Charts;
 export const examples = examplesJson as unknown as Examples;
+export const judge = judgeJson as unknown as Judge;
 export const papers = papersJson as unknown as Papers;
 
 /** Static asset URLs. The bundle names images `img/x.jpg`. */
@@ -39,6 +41,12 @@ const IMG_SIZE: Record<string, [number, number]> = {
   'inputs_backroom.jpg': [1280, 720],
   'inputs_flightroom.jpg': [1280, 720],
   'inputs_mid_gate.jpg': [1280, 720],
+  'inputs_src_open_fixed.jpg': [1280, 720],
+  'judge_chainsaw.jpg': [512, 413],
+  'judge_foam.jpg': [512, 385],
+  'judge_marker.jpg': [512, 288],
+  'judge_shopping_cart.jpg': [511, 512],
+  'judge_tricycle.jpg': [512, 388],
   'owl_basketball.jpg': [1698, 315],
   'owl_microwave.jpg': [1698, 315],
   'owl_redtoolchest.jpg': [846, 315],

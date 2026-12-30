@@ -4,13 +4,16 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useReducedMotion } from '@/lib/chibi/useScrollProgress';
 import { loadPoints, type PointData } from '@/lib/semantic/points';
-import type { Courses, Flights, PilotId, Training, Vec3 } from '@/lib/svnet/types';
+import type { Courses, Flights, Loop, PilotId, Training, Vec3 } from '@/lib/svnet/types';
 import { useWebGLSupport } from '@/components/explore/useWebGLSupport';
+import type { Clip } from './Videos';
 import { claim, playQuietly, release, useInView, useNear, type Player } from './media';
 
 const CoverageCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.CoverageCanvas), { ssr: false });
 const ReplayCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.ReplayCanvas), { ssr: false });
 const CoursesCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.CoursesCanvas), { ssr: false });
+
+const LoopCanvas = dynamic(() => import('./RoomCanvas').then((m) => m.LoopCanvas), { ssr: false });
 
 const DATA = '/data/svnet/';
 const VIDEO = '/video/svnet/';
@@ -160,11 +163,14 @@ export function CoverageStage({ labels }: { labels: { narrow: string; wide: stri
 /**
  * The replay's clock: while playing it follows the picked video's frames (real
  * time x speed until that can play); the scrubber and the time label are
- * painted from it directly. One player on the media bus.
+ * painted from it directly. One player on the media bus. A second, shorter
+ * video can follow the same clock (`second`); it holds its last frame.
+ * `onPaint` hears every new time.
  */
-function useReplayClock(duration: number, src: string | undefined) {
+function useReplayClock(duration: number, src: string | undefined, onPaint?: (t: number) => void) {
   const clock = useRef(0);
   const video = useRef<HTMLVideoElement>(null);
+  const second = useRef<HTMLVideoElement>(null);
   const range = useRef<HTMLInputElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -174,7 +180,13 @@ function useReplayClock(duration: number, src: string | undefined) {
     const t = clock.current;
     if (range.current) range.current.value = String(t);
     if (label.current) label.current.textContent = `${t.toFixed(2)} s`;
-  }, []);
+    const f = second.current;
+    if (f && f.readyState >= 1) {
+      const want = Math.min(t, f.duration - 0.03);
+      if (Math.abs(f.currentTime - want) > 0.08 && !f.seeking) f.currentTime = want;
+    }
+    onPaint?.(t);
+  }, [onPaint]);
 
   const player = useMemo<Player>(() => ({ pause: () => setPlaying(false) }), []);
   const play = useCallback(() => {
@@ -197,6 +209,7 @@ function useReplayClock(duration: number, src: string | undefined) {
     const v = video.current;
     if (!playing) {
       v?.pause();
+      second.current?.pause();
       return;
     }
     let raf = 0;
@@ -205,6 +218,10 @@ function useReplayClock(duration: number, src: string | undefined) {
       v.playbackRate = speed;
       if (v.readyState >= 1) v.currentTime = clock.current;
       playQuietly(v);
+    }
+    if (second.current) {
+      second.current.playbackRate = speed;
+      if (clock.current < second.current.duration - 0.1 || !second.current.duration) playQuietly(second.current);
     }
     const tick = (now: number) => {
       const step = Math.min(0.1, (now - prev) / 1000) * speed;
@@ -227,7 +244,7 @@ function useReplayClock(duration: number, src: string | undefined) {
 
   useEffect(() => () => release(player), [player]);
 
-  return { clock, video, range, label, playing, speed, setSpeed, play, pause, seek };
+  return { clock, video, second, range, label, playing, speed, setSpeed, play, pause, seek };
 }
 
 function ClockBar({
@@ -534,4 +551,248 @@ export function CoursesStage({
       )}
     </div>
   );
+}
+
+/* -- the three-goal route ---------------------------------------------------- */
+
+const loadLoop = () => json<Loop>('loop.json');
+
+type Speed = { label: string; tone: string; t: number[]; v: number[]; dash?: boolean };
+const SP = { l: 44, r: 10, t: 20, b: 24 };
+const VMAX = 2;
+
+/**
+ * "Past the helicopter, stop at the cart, on to the tool chest": the route
+ * over the room, the spoken sentence (each goal lights as the drone comes
+ * within 0.5 m of it) and the speed under it, all on one clock. In `legs` mode
+ * both flights replay together with their two onboard videos. The videos, the
+ * speed chart and the clock work without the 3D view.
+ */
+export function LoopStage({
+  mode,
+  duration,
+  instruction,
+  goals = [],
+  speeds,
+  stop,
+  handover,
+  videos,
+  caption,
+  note,
+}: {
+  mode: 'one' | 'legs';
+  duration: number;
+  instruction?: string;
+  goals?: { phrase: string; stop: boolean; at: number }[];
+  speeds: Speed[];
+  stop?: { from: number; to: number };
+  handover?: number;
+  videos?: { one: Clip; legs: Clip };
+  caption?: string;
+  note: string;
+}) {
+  const reduced = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const stageBox = useRef<HTMLDivElement>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  const head = useRef<SVGLineElement>(null);
+  const on = useOnScreen(stageBox);
+  const near = useNear(box);
+  const { support, phone, asked, ask, state } = useStageData<Loop>(stageBox, loadLoop);
+  const ready = state && state !== 'error' ? state : null;
+
+  // A squarer speed chart on phones, so its lines and labels stay readable.
+  const SW = phone ? 460 : 960;
+  const SH = phone ? 230 : 190;
+  const x = useCallback((t: number) => SP.l + (t / duration) * (SW - SP.l - SP.r), [duration, SW]);
+  const y = (v: number) => SP.t + (1 - v / VMAX) * (SH - SP.t - SP.b);
+
+  const onPaint = useCallback(
+    (t: number) => {
+      head.current?.setAttribute('transform', `translate(${x(t).toFixed(1)} 0)`);
+      said.current?.querySelectorAll<HTMLElement>('[data-at]').forEach((el) => el.toggleAttribute('data-on', t >= Number(el.dataset.at)));
+    },
+    [x],
+  );
+  const { clock, video, second, range, label, playing, speed, setSpeed, play, pause, seek } = useReplayClock(duration, videos?.legs.src, onPaint);
+
+  // Starts once, when the room is there (or won't be: no WebGL, or a phone that hasn't asked for it).
+  const started = useRef(false);
+  const settled = !!ready || state === 'error' || support === 'unsupported' || (phone && !asked);
+  const enter = useCallback(() => {
+    if (reduced || started.current || !settled) return;
+    started.current = true;
+    play();
+  }, [reduced, settled, play]);
+  useInView(box, enter, pause, 0.35);
+
+  const parts = instruction ? splitGoals(instruction, goals) : [];
+
+  return (
+    <div
+      className="sv-replay sv-loop"
+      data-mode={mode}
+      ref={box}
+      tabIndex={0}
+      onKeyDown={keys(playing, play, pause, seek, clock)}
+      aria-label="Route replay. Space plays or pauses; the arrow keys step half a second."
+    >
+      {parts.length > 0 && (
+        <p className="sv-said" ref={said}>
+          &ldquo;
+          {parts.map((p, i) =>
+            p.goal ? (
+              <mark key={i} data-at={p.goal.at} data-stop={p.goal.stop ? '' : undefined}>
+                {p.text}
+              </mark>
+            ) : (
+              <span key={i}>{p.text}</span>
+            ),
+          )}
+          &rdquo;
+        </p>
+      )}
+      <div className="sv-stage hud" ref={stageBox}>
+        {ready ? (
+          <LoopCanvas data={ready.points} loop={ready.extra} clock={clock} active={on} both={mode === 'legs'} />
+        ) : support === 'unsupported' ? (
+          <Cover img={ROUTE} text="The 3D replay needs WebGL, which this browser doesn't offer. The speed below still follows the clock." />
+        ) : state === 'error' ? (
+          <Cover img={ROUTE} text="The 3D replay couldn't load. The speed below still follows the clock." />
+        ) : phone && !asked ? (
+          <Cover img={ROUTE} text="Load the 3D replay" onLoad={ask} note="About 1.9 MB: the room's points and the route." />
+        ) : (
+          <div className="sv-loading">Loading the room…</div>
+        )}
+        {ready && (
+          <ul className="sv-replay-key" aria-label="Key">
+            <li style={{ ['--k' as string]: 'var(--sv-expert)' }}>
+              <span className="ova-key-dot" aria-hidden /> the planned path; ring: a fly-past
+            </li>
+            <li style={{ ['--k' as string]: 'var(--sv-stop)' }}>
+              <span className="ova-key-dot" aria-hidden /> the planned stop
+            </li>
+            <li style={{ ['--k' as string]: 'var(--sv-v3)' }}>
+              <span className="ova-key-dot" aria-hidden /> one student (v3)
+            </li>
+            {mode === 'legs' && (
+              <li style={{ ['--k' as string]: 'var(--sv-v3p)' }}>
+                <span className="ova-key-dot" aria-hidden /> one student per leg (v3+)
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      <ClockBar
+        hidden={false}
+        ready={near}
+        playing={playing}
+        play={play}
+        pause={pause}
+        seek={seek}
+        duration={duration}
+        speed={speed}
+        setSpeed={setSpeed}
+        range={range}
+        label={label}
+      />
+      {videos && (
+        <figure className="sv-media sv-loop-videos">
+          <div className="sv-pair">
+            {[videos.one, videos.legs].map((c, i) => (
+              <div key={c.src} className="sv-frame">
+                <video
+                  ref={i === 0 ? second : video}
+                  src={near ? c.src : undefined}
+                  poster={c.poster}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  aria-label={c.alt}
+                  onLoadedMetadata={(e) => (e.currentTarget.currentTime = Math.min(clock.current, e.currentTarget.duration - 0.03))}
+                />
+                <span className="sv-frame-tag" style={{ ['--k' as string]: i === 0 ? '#38c6e8' : '#b9e34d' }}>
+                  <span className="sv-dot" aria-hidden />
+                  {c.label}
+                </span>
+              </div>
+            ))}
+          </div>
+          {caption && <figcaption className="sv-caption">{caption}</figcaption>}
+        </figure>
+      )}
+      <figure className="sv-chart sv-speed">
+        <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label={`Speed over time: ${speeds.map((s) => s.label).join(' and ')}`}>
+          {stop && (
+            <>
+              <rect x={x(stop.from)} y={SP.t} width={x(stop.to) - x(stop.from)} height={SH - SP.t - SP.b} className="sv-stopband" />
+              <text x={(x(stop.from) + x(stop.to)) / 2} y={SP.t - 6} className="sv-tick" textAnchor="middle">
+                planned stop
+              </text>
+            </>
+          )}
+          {[0, 0.5, 1, 1.5, 2].map((v) => (
+            <g key={v}>
+              <line x1={SP.l} x2={SW - SP.r} y1={y(v)} y2={y(v)} className="sv-grid" />
+              <text x={SP.l - 6} y={y(v) + 3} className="sv-tick" textAnchor="end">
+                {v}
+              </text>
+            </g>
+          ))}
+          <text x={2} y={SP.t - 6} className="sv-tick">
+            m/s
+          </text>
+          {[0, 5, 10, 15, 20]
+            .filter((t) => t <= duration)
+            .map((t) => (
+              <text key={t} x={x(t)} y={SH - 7} className="sv-tick" textAnchor="middle">
+                {t} s
+              </text>
+            ))}
+          {handover !== undefined && (
+            <>
+              <line x1={x(handover)} x2={x(handover)} y1={SP.t} y2={SH - SP.b} className="sv-mark" />
+              <text x={x(handover) + 5} y={SP.t - 6} className="sv-tick sv-mark-label">
+                handover, {handover} s
+              </text>
+            </>
+          )}
+          {speeds.map((s) => (
+            <path
+              key={s.label}
+              d={s.t.map((t, i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(s.v[i]).toFixed(1)}`).join('')}
+              className="sv-trace"
+              strokeDasharray={s.dash ? '5 4' : undefined}
+              style={{ ['--k' as string]: s.tone }}
+            />
+          ))}
+          <line ref={head} x1={0} x2={0} y1={SP.t} y2={SH - SP.b} className="sv-head" transform={`translate(${SP.l} 0)`} />
+        </svg>
+        <ul className="ova-legend">
+          {speeds.map((s) => (
+            <li key={s.label} className="ova-key" style={{ ['--k' as string]: s.tone }}>
+              <span className="ova-key-line" data-dash={s.dash ? '' : undefined} aria-hidden /> {s.label}
+            </li>
+          ))}
+        </ul>
+        <figcaption className="ova-chart-note">{note}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+const ROUTE: CoverImg = { src: '/video/svnet/w_loop_legs.jpg', alt: 'The drone’s onboard view on the three-goal route', width: 640, height: 360 };
+
+type Goal = { phrase: string; stop: boolean; at: number };
+/** The sentence cut at its goals: "Fly past the " · toy helicopter · ", stop at the " · … */
+function splitGoals(text: string, goals: Goal[]): { text: string; goal?: Goal }[] {
+  const cut = goals.reduce<{ out: { text: string; goal?: Goal }[]; rest: string }>(
+    ({ out, rest }, goal) => {
+      const i = rest.indexOf(goal.phrase);
+      if (i < 0) return { out, rest };
+      return { out: [...out, { text: rest.slice(0, i) }, { text: goal.phrase, goal }], rest: rest.slice(i + goal.phrase.length) };
+    },
+    { out: [], rest: text },
+  );
+  return [...cut.out, { text: cut.rest }];
 }

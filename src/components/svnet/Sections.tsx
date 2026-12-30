@@ -9,19 +9,25 @@ import {
   coverage,
   flights,
   frame,
+  gain,
+  hover,
   IMG_BASE,
+  loop,
   mediaUrl,
   metrics,
+  newChapter,
+  offset,
   papers,
   robustness,
   seconds,
   update,
+  update30,
   updateChapter,
   videos,
 } from '@/lib/svnet/data';
-import type { Chapter, CohortId, EvalPilot, OffBy, PilotId, StudentId } from '@/lib/svnet/types';
+import type { Chapter, CohortId, EvalPilot, HoverRun, LoopTrack, OffBy, PilotId, StudentId, Vec3 } from '@/lib/svnet/types';
 import { NetworkDiagram } from './NetworkDiagram';
-import { CoursesStage, CoverageStage, Replay } from './Stages';
+import { CoursesStage, CoverageStage, LoopStage, Replay } from './Stages';
 import { FlightVideo, HeroVideo, PickVideo, SyncedPair, type Clip, type Readout } from './Videos';
 
 /* -- helpers ---------------------------------------------------------------- */
@@ -58,7 +64,8 @@ function readout(id: CohortId): Readout {
 }
 
 /** A chapter's words: kicker, title, summary, details, numbers and the papers it leans on. */
-function ChapterText({ c, wide, tag }: { c: Chapter; wide?: boolean; tag?: string }) {
+type Words = Omit<Chapter, 'steps'>;
+function ChapterText({ c, wide, tag }: { c: Words; wide?: boolean; tag?: string }) {
   return (
     <div className={wide ? 'sv-text sv-text-wide' : 'sv-text'}>
       {(c.kicker || tag) && (
@@ -105,7 +112,7 @@ function ChapterText({ c, wide, tag }: { c: Chapter; wide?: boolean; tag?: strin
   );
 }
 
-function Section({ c, children, layout = 'split', tag }: { c: Chapter; children?: React.ReactNode; layout?: 'split' | 'stack'; tag?: string }) {
+function Section({ c, children, layout = 'split', tag }: { c: Words; children?: React.ReactNode; layout?: 'split' | 'stack'; tag?: string }) {
   return (
     <section id={c.id} className="sv-chapter ova-wrap" data-layout={layout} aria-labelledby={`${c.id}-h`}>
       <ChapterText c={c} wide={layout === 'stack'} tag={tag} />
@@ -116,11 +123,14 @@ function Section({ c, children, layout = 'split', tag }: { c: Chapter; children?
 
 /* -- hero and the honesty notes --------------------------------------------- */
 
-/** The 17 Dec chapters, linked from the hero. */
-const NEW = ['robust', 'frame', 'dagger', 'courses'].map((id) => updateChapter(id));
+/** The chapters added since the first version, linked from the hero, newest first. */
+const NEW = [
+  { label: 'New:', chapters: ['sentence', 'legs', 'stay', 'elsewhere'].map((id) => newChapter(id)) },
+  { label: 'From 17 Dec:', chapters: ['robust', 'frame', 'dagger', 'courses'].map((id) => updateChapter(id)) },
+];
 
 export function Hero() {
-  const intro = update.intro;
+  const intro = update30.intro;
   return (
     <header className="sv-hero">
       <HeroVideo clip={clip('p4_beta_wide_rgb', '', 'The student flying the circuit, from its onboard camera')} />
@@ -151,12 +161,16 @@ export function Hero() {
           <a href="#setup" className="ova-btn ova-btn-ghost sv-hero-cta">
             Start with the expert <span aria-hidden>↓</span>
           </a>
-          <nav className="sv-hero-new" aria-label="New on 17 Dec">
-            <span className="ova-faint">New:</span>
-            {NEW.map((c) => (
-              <a key={c.id} href={`#${c.id}`}>
-                {c.kicker}
-              </a>
+          <nav className="sv-hero-navs" aria-label="Added chapters">
+            {NEW.map((g) => (
+              <p key={g.label} className="sv-hero-new">
+                <span className="ova-faint">{g.label}</span>
+                {g.chapters.map((c) => (
+                  <a key={c.id} href={`#${c.id}`}>
+                    {c.kicker}
+                  </a>
+                ))}
+              </p>
             ))}
           </nav>
         </div>
@@ -171,7 +185,7 @@ export function Honesty() {
       <aside className="ova-honesty" aria-label="Read the numbers with these in mind">
         <p className="ova-sub">Read the numbers with these in mind</p>
         <ul>
-          {update.replace.honesty_bullets.map((b) => (
+          {update30.replace.honesty_bullets.map((b) => (
             <li key={b}>{b}</li>
           ))}
         </ul>
@@ -324,7 +338,7 @@ export function Cost() {
 }
 
 export function Limits() {
-  const c = { ...chapter('limits'), detail: update.replace.limits };
+  const c = { ...chapter('limits'), detail: update30.replace.limits };
   return <Section c={c} layout="stack" />;
 }
 
@@ -648,7 +662,7 @@ export function Papers() {
 export function Provenance() {
   return (
     <footer className="ova-provenance ova-wrap">
-      <p>Content: {update.replace.provenance}</p>
+      <p>Content: {update30.replace.provenance}</p>
       <p>Videos: the simulator&rsquo;s own onboard renders of each flight, 640 × 360 at 20 fps, as the bundle ships them.</p>
       <p>Paper links checked 14 Dec 2026.</p>
     </footer>
@@ -933,8 +947,7 @@ export function Frame() {
 
 const DW = 560;
 const DH = 250;
-const DPAD = { l: 64, r: 14, t: 22, b: 28 };
-const DMAX = 0.6;
+const DPAD = { l: 84, r: 14, t: 22, b: 28 };
 
 /** Dots stacked up and down from the row's line so none overlap (a small beeswarm). */
 function swarm(values: number[], x: (v: number) => number, r: number): number[] {
@@ -951,18 +964,16 @@ function swarm(values: number[], x: (v: number) => number, r: number): number[] 
   });
 }
 
-function StopPlot({ caption }: { caption?: string }) {
-  const circuit = robustness.courses.circuit;
-  const x = (v: number) => DPAD.l + (Math.min(v, DMAX) / DMAX) * (DW - DPAD.l - DPAD.r);
-  const rows: { id: StudentId; y: number }[] = [
-    { id: 'Maverick_cn', y: DPAD.t + 52 },
-    { id: 'Maverick_cnd', y: DPAD.t + 152 },
-  ];
+type DotRow = { key: string; name: string; colour: string; ok: number; n: number; flights: { ok: boolean; end_m: number }[] };
+
+/** One dot per flight at the distance where it ended, one row per student; hollow dots failed the pass mark. */
+function DotRows({ rows, max, step, guide, aria, fail, children }: { rows: DotRow[]; max: number; step: number; guide?: string; aria: string; fail: string; children: React.ReactNode }) {
+  const x = (v: number) => DPAD.l + (Math.min(v, max) / max) * (DW - DPAD.l - DPAD.r);
   const r = 3.3;
   return (
     <figure className="sv-chart">
-      <svg viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label="Distance from the goal where each circuit flight stopped, 43 flights each for v3 and v4, with the 0.5 m success line">
-        {[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((v) => (
+      <svg viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label={aria}>
+        {Array.from({ length: Math.round(max / step) + 1 }, (_, i) => Number((i * step).toFixed(2))).map((v) => (
           <g key={v}>
             <line x1={x(v)} x2={x(v)} y1={DPAD.t - 8} y2={DH - DPAD.b} className="sv-grid" />
             <text x={x(v)} y={DH - 10} className="sv-tick" textAnchor="middle">
@@ -970,41 +981,66 @@ function StopPlot({ caption }: { caption?: string }) {
             </text>
           </g>
         ))}
-        <line x1={x(0.5)} x2={x(0.5)} y1={DPAD.t - 12} y2={DH - DPAD.b} className="sv-guide" />
-        <text x={x(0.5) - 4} y={DPAD.t - 4} className="sv-tick" textAnchor="end">
-          success: stop within 0.5 m
-        </text>
-        {rows.map(({ id, y }) => {
-          const fl = circuit.evals.flatMap((e) => e.pilots[id]?.flights ?? []);
-          const sorted = [...fl].sort((a, b) => a.end_m - b.end_m);
+        {guide && (
+          <>
+            <line x1={x(0.5)} x2={x(0.5)} y1={DPAD.t - 12} y2={DH - DPAD.b} className="sv-guide" />
+            <text x={x(0.5) - 4} y={DPAD.t - 4} className="sv-tick" textAnchor="end">
+              {guide}
+            </text>
+          </>
+        )}
+        {rows.map((row, ri) => {
+          const y = DPAD.t + 52 + ri * 100;
+          const sorted = [...row.flights].sort((p, q) => p.end_m - q.end_m);
           const dys = swarm(
             sorted.map((f) => f.end_m),
             x,
             r,
           );
-          const t = circuit.totals[id];
           return (
-            <g key={id} style={{ ['--k' as string]: vtone(id) }}>
+            <g key={row.key} style={{ ['--k' as string]: row.colour }}>
               <text x={8} y={y - 2} className="sv-drow">
-                {SHORT[id]}
+                {row.name}
               </text>
               <text x={8} y={y + 12} className="sv-tick">
-                {t ? `${frac(t.ok, t.n)} passed` : ''}
+                {frac(row.ok, row.n)} passed
               </text>
               {sorted.map((f, i) => (
                 <circle key={i} cx={x(f.end_m)} cy={y + dys[i]} r={r} className={f.ok ? 'sv-ddot' : 'sv-ddot sv-ddot-fail'}>
-                  <title>{`${SHORT[id]}: stopped ${f.end_m.toFixed(2)} m from the goal${f.ok ? '' : ' (failed the 1 m time-aligned rule)'}`}</title>
+                  <title>{`${row.name}: ended ${f.end_m.toFixed(2)} m from the goal${f.ok ? '' : ` (${fail})`}`}</title>
                 </circle>
               ))}
             </g>
           );
         })}
       </svg>
-      <figcaption className="ova-chart-note">
-        {caption} Each dot is one flight ({rows.map(({ id }) => circuit.evals.reduce((a, e) => a + (e.pilots[id]?.flights?.length ?? 0), 0)).join(' and ')} flights). A hollow dot
-        stopped close enough but failed the time-aligned rule on the way.
-      </figcaption>
+      <figcaption className="ova-chart-note">{children}</figcaption>
     </figure>
+  );
+}
+
+function StopPlot({ caption }: { caption?: string }) {
+  const circuit = robustness.courses.circuit;
+  const rows = (['Maverick_cn', 'Maverick_cnd'] as StudentId[]).map((id) => ({
+    key: id,
+    name: SHORT[id],
+    colour: vtone(id),
+    ok: circuit.totals[id]?.ok ?? 0,
+    n: circuit.totals[id]?.n ?? 0,
+    flights: circuit.evals.flatMap((e) => e.pilots[id]?.flights ?? []),
+  }));
+  return (
+    <DotRows
+      rows={rows}
+      max={0.6}
+      step={0.1}
+      guide="success: stop within 0.5 m"
+      aria="Distance from the goal where each circuit flight stopped, 43 flights each for v3 and v4, with the 0.5 m success line"
+      fail="failed the 1 m time-aligned rule"
+    >
+      {caption} Each dot is one flight ({rows.map((r) => r.flights.length).join(' and ')} flights). A hollow dot stopped close enough but failed the
+      time-aligned rule on the way.
+    </DotRows>
   );
 }
 
@@ -1145,8 +1181,357 @@ function CourseCostTable() {
             </tr>
           ))}
         </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" colSpan={4} className="sv-group">
+              Since then: one student and 43 evaluation flights each
+            </th>
+          </tr>
+          {update30.replace.cost.rows.map((r) => (
+            <tr key={r.course}>
+              <th scope="row">{r.course}</th>
+              <td className="ova-num">{int(r.rollouts_kept)}</td>
+              <td colSpan={2} className="ova-num sv-strong">
+                {r.wall_clock}
+              </td>
+            </tr>
+          ))}
+        </tbody>
       </table>
-      <p className="ova-chart-note">{note}</p>
+      <p className="ova-chart-note">The first three rows: {note}</p>
     </div>
+  );
+}
+
+/* -- the 30 Dec chapters ---------------------------------------------------- */
+
+/** v3+: v3's networks with the thrust measured in flight. */
+const V3P = 'var(--sv-v3p)';
+
+const near = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= 0.5;
+
+/** When a flight first comes within 0.5 m of each goal, taken in the order they were spoken. */
+function reachedAt(track: LoopTrack): number[] {
+  return loop.objects.reduce<number[]>((acc, o) => {
+    const from = acc[acc.length - 1] ?? 0;
+    const i = track.three.findIndex((p, k) => track.t[k] > from && near(p, o.approach_three));
+    return [...acc, i < 0 ? Infinity : track.t[i]];
+  }, []);
+}
+
+const hold = loop.waypoints.find((w) => w.id.endsWith('_hold'));
+const holdFrom = loop.waypoints.find((w) => `${w.id}_hold` === hold?.id);
+const STOP = { from: holdFrom?.t ?? 0, to: hold?.t ?? 0 };
+const one = loop.flights.one_student;
+const legs = loop.flights.per_leg;
+
+export function Sentence() {
+  const c = newChapter('sentence');
+  return (
+    <Section c={c} layout="stack" tag="Student v3">
+      {c.steps && (
+        <ol className="sv-steps sv-steps-strip">
+          {c.steps.map((s, i) => (
+            <li key={s.title}>
+              <span className="sv-step-n" aria-hidden>
+                {i + 1}
+              </span>
+              <p className="sv-step-k">{s.title}</p>
+              <p className="sv-step-v">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <LoopStage
+        mode="one"
+        duration={one.t[one.t.length - 1]}
+        instruction={loop.instruction.charAt(0).toUpperCase() + loop.instruction.slice(1)}
+        goals={loop.objects.map((o, i) => ({ phrase: o.phrase, stop: o.stop, at: reachedAt(one)[i] }))}
+        speeds={[
+          { label: 'the plan', tone: 'var(--sv-expert)', t: loop.planned.t, v: loop.planned.speed_mps, dash: true },
+          { label: 'one student (v3), flown', tone: 'var(--sv-v3)', t: one.t, v: one.speed_mps },
+        ]}
+        stop={STOP}
+        note="Speed over the clean flight, on the replay's clock. The plan stops at the cart and waits; the student slows down and flies on."
+      />
+    </Section>
+  );
+}
+
+export function Legs() {
+  const c = newChapter('legs');
+  const before = loop.evals.per_leg_histnet_gain;
+  const after = loop.evals.per_leg;
+  return (
+    <Section c={c} layout="stack" tag="Student v3+">
+      <LoopStage
+        mode="legs"
+        duration={legs.t[legs.t.length - 1]}
+        speeds={[
+          { label: 'one student (v3)', tone: 'var(--sv-v3)', t: one.t, v: one.speed_mps },
+          { label: 'one student per leg (v3+)', tone: V3P, t: legs.t, v: legs.speed_mps },
+        ]}
+        handover={legs.handover_t[0]}
+        videos={{
+          one: clip('w_loop_one', 'One student (v3)', 'The clean flight by one student for the whole route, from its onboard camera: it leaves the cart early.'),
+          legs: clip('w_loop_legs', 'One per leg (v3+)', 'The clean flight by one student per leg with measured thrust, from its onboard camera: it waits at the cart.'),
+        }}
+        caption={c.video_caption}
+        note="Speed over the same two flights. The one with a student per leg slows almost to a stop at the cart and waits there for the handover."
+      />
+      <div className="sv-duo sv-duo-split">
+        <DotRows
+          rows={[
+            { key: 'histnet', name: 'histNet', colour: 'var(--sv-v3)', ok: before.ok, n: before.flights.length, flights: before.flights },
+            { key: 'measured', name: 'measured', colour: V3P, ok: after.ok, n: after.flights.length, flights: after.flights },
+          ]}
+          max={0.4}
+          step={0.1}
+          aria="Distance from the last goal at the end of each of 43 flights, with histNet's thrust and with the measured thrust"
+          fail="failed the mark"
+        >
+          {c.chart_caption} This mark differs from the one in the chapter above: the clock restarts at the handover and the stop must be held, so
+          the two counts there and here can&rsquo;t be compared.
+        </DotRows>
+        {c.equations && (
+          <div className="sv-eq">
+            <Equations eqs={c.equations} />
+          </div>
+        )}
+      </div>
+      <GainTable caption={c.table_caption} />
+    </Section>
+  );
+}
+
+function GainTable({ caption }: { caption?: string }) {
+  const t = gain.total;
+  return (
+    <div className="ova-table-scroll sv-table-wrap">
+      <table className="ova-table sv-table sv-evals">
+        <caption className="ova-sub">Single-goal courses, thrust from histNet or measured in flight: flights that passed / flown</caption>
+        <thead>
+          <tr>
+            <th scope="col">Student</th>
+            <th scope="col" className="ova-num">
+              Passed<span className="sv-th-sub">histNet&rsquo;s thrust</span>
+            </th>
+            <th scope="col" className="ova-num">
+              Passed<span className="sv-th-sub">measured (v3+)</span>
+            </th>
+            <th scope="col" className="ova-num">
+              Median end distance<span className="sv-th-sub">histNet&rsquo;s thrust</span>
+            </th>
+            <th scope="col" className="ova-num">
+              Median end distance<span className="sv-th-sub">measured (v3+)</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {gain.students.map((s) => (
+            <tr key={s.course}>
+              <th scope="row">{s.course}</th>
+              <Score ok={s.ok_histnet} n={s.n} />
+              <Score ok={s.ok_measured} n={s.n} />
+              <td className="ova-num">{s.end_median_histnet_m.toFixed(2)} m</td>
+              <td className="ova-num">{s.end_median_measured_m.toFixed(2)} m</td>
+            </tr>
+          ))}
+          <tr>
+            <th scope="row">All six</th>
+            <td className="ova-num sv-strong">{frac(t.ok_histnet, t.n)}</td>
+            <td className="ova-num sv-strong">{frac(t.ok_measured, t.n)}</td>
+            <td />
+            <td />
+          </tr>
+        </tbody>
+      </table>
+      <p className="ova-chart-note">
+        {caption} {t.gained} flights went from failing to passing and {t.lost} the other way, which is within chance.
+      </p>
+    </div>
+  );
+}
+
+/* Stay: distance from the goal around the end of the course, 20 flights a panel. */
+
+const HTOP = 2.5; // metres: the approach is cut here
+
+function HoverPanel({ run, name }: { run: HoverRun; name: string }) {
+  const t = run.t_after_end_s;
+  const t0 = t[0];
+  const t1 = t[t.length - 1];
+  const x = (v: number) => FPAD.l + ((v - t0) / (t1 - t0)) * (FW - FPAD.l - FPAD.r);
+  const top = 16;
+  const y = (d: number) => top + (1 - d / HTOP) * (FH - top - FPAD.b);
+  const line = (ds: number[]) => ds.map((d, i) => `${i ? 'L' : 'M'}${x(t[i]).toFixed(1)} ${y(d).toFixed(1)}`).join('');
+  const id = `sv-hclip-${name.split(' ')[0].toLowerCase()}`;
+  const last = run.median_m[run.median_m.length - 1];
+  return (
+    <figure className="sv-fpanel" style={{ ['--k' as string]: V3P }}>
+      <figcaption className="sv-fpanel-head">
+        {name}
+        <span className="sv-fpanel-score">
+          {run.course_s} s course, top {run.v_max_mps} m/s
+        </span>
+      </figcaption>
+      <svg viewBox={`0 0 ${FW} ${FH}`} role="img" aria-label={`${name}: distance from the goal for ${run.dist_to_goal_m.length} flights, from ${-t0} s before the end of the course to ${t1} s after; median ${last.toFixed(2)} m at the end`}>
+        <defs>
+          <clipPath id={id}>
+            <rect x={FPAD.l} y={top} width={FW - FPAD.l - FPAD.r} height={FH - top - FPAD.b + 2} />
+          </clipPath>
+        </defs>
+        {[0, 0.5, 1, 1.5, 2, 2.5].map((d) => (
+          <g key={d}>
+            <line x1={FPAD.l} x2={FW - FPAD.r} y1={y(d)} y2={y(d)} className="sv-grid" />
+            <text x={FPAD.l - 5} y={y(d) + 3} className="sv-tick" textAnchor="end">
+              {d} m
+            </text>
+          </g>
+        ))}
+        {[-3, -2, -1, 0, 1, 2].map((v) => (
+          <text key={v} x={x(v)} y={FH - 6} className="sv-tick" textAnchor="middle">
+            {v > 0 ? `+${v}` : `${v}`.replace('-', '−')} s
+          </text>
+        ))}
+        <g clipPath={`url(#${id})`}>
+          {run.dist_to_goal_m.map((ds, i) => (
+            <path key={i} d={line(ds)} className="sv-hline" />
+          ))}
+          <path d={line(run.median_m)} className="sv-hmedian" />
+        </g>
+        <line x1={x(0)} x2={x(0)} y1={top - 4} y2={FH - FPAD.b} className="sv-guide" />
+        <text x={x(0) + 5} y={top + 6} className="sv-tick">
+          the course ends here
+        </text>
+      </svg>
+    </figure>
+  );
+}
+
+export function Stay() {
+  const c = newChapter('stay');
+  return (
+    <Section c={c} layout="stack" tag="Student v3+">
+      <div className="sv-frame-chart">
+        <div className="sv-fpanels sv-fpanels-2">
+          <HoverPanel run={hover.old} name="Old student" />
+          <HoverPanel run={hover.new} name="New student" />
+        </div>
+        <p className="ova-chart-note">
+          {c.chart_caption} The axis is cut at {HTOP} m, so the old student&rsquo;s faster approach enters from the top. All 20 of
+          the new student&rsquo;s lines stay within {(Math.ceil(Math.max(...hover.new.dist_to_goal_m.flat()) * 100) / 100).toFixed(2)} m, so they overlap.
+        </p>
+      </div>
+      <SyncedPair
+        a={clip('w_hover_old', 'Old student', 'The old whiteboard student slides past the whiteboard after the end of its course.')}
+        b={clip('w_hover_new', 'New student', 'The retrained whiteboard student holds the whiteboard in view.')}
+        offset={hover.new.course_s - hover.old.course_s}
+        zero={hover.old.course_s}
+        caption={c.video_caption}
+      />
+    </Section>
+  );
+}
+
+/* Elsewhere: goals reached by how far from the trained start the flight began. */
+
+const COVERED = 0.6; // metres: the training starts' reach (the bundle's "±0.6 m")
+
+function OffsetChart({ caption }: { caption?: string }) {
+  const W = 560;
+  const H = 280;
+  const P = { l: 44, r: 20, t: 18, b: 44 };
+  const n = offset.rows[0].n;
+  const pts = offset.rows.map((r) => ({ ...r, d: typeof r.start_offset_m === 'number' ? r.start_offset_m : Number(r.start_offset_m.replace(/[^\d.]/g, '')) }));
+  const x = (d: number) => P.l + (d / 2.1) * (W - P.l - P.r);
+  const y = (k: number) => P.t + (1 - k / n) * (H - P.t - P.b);
+  const line = (key: 'student' | 'expert') => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)} ${y(p[key]).toFixed(1)}`).join('');
+  const courseNames = Object.keys(offset.rows[0].by_course);
+  return (
+    <figure className="sv-chart sv-offset">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={pts.map((p) => `Starting ${p.start_offset_m} m away: student ${p.student} of ${n}, expert ${p.expert} of ${n}`).join('. ')}>
+        <rect x={x(0)} y={P.t} width={x(COVERED) - x(0)} height={H - P.t - P.b} className="sv-covered" />
+        <text x={x(0) + 6} y={H - P.b - 8} className="sv-tick">
+          training covers ±{COVERED} m
+        </text>
+        {[0, 10, 20, 30, 40, 50].map((k) => (
+          <g key={k}>
+            <line x1={P.l} x2={W - P.r} y1={y(k)} y2={y(k)} className="sv-grid" />
+            <text x={P.l - 7} y={y(k) + 3} className="sv-tick" textAnchor="end">
+              {k}
+            </text>
+          </g>
+        ))}
+        {pts.map((p) => (
+          <text key={p.d} x={x(p.d)} y={H - P.b + 16} className="sv-tick" textAnchor="middle">
+            {p.start_offset_m} m
+          </text>
+        ))}
+        <text x={(P.l + W - P.r) / 2} y={H - 6} className="sv-tick" textAnchor="middle">
+          distance from the trained start
+        </text>
+        <path d={line('expert')} className="sv-oline" data-expert style={{ ['--k' as string]: 'var(--sv-expert)' }} />
+        <path d={line('student')} className="sv-oline" style={{ ['--k' as string]: 'var(--sv-v3)' }} />
+        {pts.map((p) => {
+          const up = p.student >= p.expert;
+          return (
+            <g key={p.d}>
+              <circle cx={x(p.d)} cy={y(p.expert)} r={3.2} style={{ fill: 'var(--sv-expert)' }} />
+              <circle cx={x(p.d)} cy={y(p.student)} r={4.5} style={{ fill: 'var(--sv-v3)' }} />
+              <text x={x(p.d)} y={y(p.student) + (up && p.d > COVERED ? -10 : 19)} className="sv-oval" textAnchor="middle" style={{ ['--k' as string]: 'var(--sv-v3)' }}>
+                {p.student}
+              </text>
+              <text x={x(p.d)} y={y(p.expert) + (p.d > 0.5 && up ? 17 : -9)} className="sv-tick" textAnchor="middle">
+                {p.expert}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="ova-legend">
+        <li className="ova-key" style={{ ['--k' as string]: 'var(--sv-v3)' }}>
+          <span className="ova-key-line" aria-hidden /> student
+        </li>
+        <li className="ova-key" style={{ ['--k' as string]: 'var(--sv-expert)' }}>
+          <span className="ova-key-line" data-dash aria-hidden /> expert
+        </li>
+      </ul>
+      <figcaption className="ova-chart-note">{caption}</figcaption>
+      <div className="ova-table-scroll sv-table-wrap">
+        <table className="ova-table sv-table sv-evals">
+          <caption className="ova-sub">The student, course by course: goals reached out of 10</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              {offset.rows.map((r) => (
+                <th key={String(r.start_offset_m)} scope="col" className="ova-num">
+                  {r.start_offset_m} m
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {courseNames.map((k) => (
+              <tr key={k}>
+                <th scope="row">{k}</th>
+                {offset.rows.map((r) => (
+                  <Score key={String(r.start_offset_m)} ok={r.by_course[k]} n={r.n / courseNames.length} />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+export function Elsewhere() {
+  const c = newChapter('elsewhere');
+  return (
+    <Section c={c} tag="Student v3">
+      <OffsetChart caption={c.chart_caption} />
+    </Section>
   );
 }

@@ -2917,6 +2917,11 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   border-radius: 50%;
   background: #3ddba0;
 }
+.ova-splat-dated {
+  margin-top: 0.4rem;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
 .ova-splat-src {
   margin-top: 0.4rem;
   font-size: 11px;
@@ -3235,6 +3240,115 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 }
 .ova-tag[data-tone='no'] {
   border-color: color-mix(in srgb, var(--ova-absent) 50%, transparent);
+}
+/* pool4, scored without and with the judge: one bracketed pair */
+.ova-stack li[data-pair],
+.ova-hbars li[data-pair] {
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--accent);
+}
+.ova-stack li[data-pair='b'],
+.ova-hbars li[data-pair='b'] {
+  margin-top: -0.95rem;
+  padding-top: 0.8rem;
+}
+.ova-studies li[data-adopted] {
+  margin-inline: -0.7rem;
+  padding-inline: 0.7rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+/* the judge: its question on real crops, then the held-out phrases */
+.ova-asks {
+  display: grid;
+  gap: 1.2rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ova-ask {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.ova-ask img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #07090c;
+}
+.ova-ask-q {
+  margin-top: 0.3rem;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.ova-ask[data-lead] .ova-ask-q {
+  font-size: 1.05rem;
+}
+.ova-ask-a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin-top: 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (min-width: 560px) {
+  .ova-asks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ova-ask[data-lead] {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.1rem;
+  }
+}
+.ova-judge-count {
+  margin: 0.7rem 0 0.5rem;
+  font-size: 13.5px;
+}
+.ova-judge-count [data-k='right'] {
+  color: var(--ova-hit);
+}
+.ova-judge-count [data-k='wrong'] {
+  color: var(--ova-wrong);
+}
+.ova-judge-rule {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+.ova-judge-rule[data-on] {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+.ova-judge-dot {
+  fill: transparent;
+  stroke: var(--k);
+  stroke-width: 1.1;
+  opacity: 0.7;
+}
+.ova-judge-dot[data-on] {
+  fill: var(--k);
+  stroke: var(--bg);
+  stroke-width: 0.8;
+  opacity: 1;
+}
+.ova-judge-dot[data-mistake] {
+  stroke: var(--ova-wrong);
+  stroke-width: 2.2;
 }
 .ova-chart-note {
   margin-top: 0.7rem;
@@ -5417,4 +5531,154 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
 }
 .sv-gone strong {
   color: #ff6b5e;
+}
+
+/* ---------------------------------------------------------------------------
+   /visuomotor-drone-policy, the 30 Dec chapters. v3+ (v3's networks with the
+   thrust measured in flight) is lime; a planned stop is orange.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --sv-v3p: #587a0c;
+  --sv-stop: #b85a14;
+}
+[data-theme='dark'],
+.sv-stage,
+.sv-hero {
+  --sv-v3p: #b9e34d;
+  --sv-stop: #ff9d5c;
+}
+.sv-chapter > * {
+  min-width: 0;
+}
+.sv-evals .sv-score,
+.sv-evals thead th {
+  white-space: nowrap;
+}
+.sv-hero-navs {
+  display: grid;
+  gap: 0.35rem;
+}
+.sv-steps-strip .sv-step-v {
+  font-size: 13px;
+}
+.sv-said {
+  max-width: 48rem;
+  margin: 0.6rem 0 1.4rem;
+  font-size: clamp(1.45rem, 3.4vw, 2.35rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sv-said mark {
+  padding: 0 0.12em;
+  border-radius: 0.2em;
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 -0.09em 0 var(--sv-v3);
+  transition:
+    background 0.3s var(--ease-console),
+    box-shadow 0.3s var(--ease-console);
+}
+.sv-said mark[data-stop] {
+  box-shadow: inset 0 -0.09em 0 var(--sv-stop);
+}
+.sv-said mark[data-on] {
+  background: color-mix(in srgb, var(--sv-v3) 26%, transparent);
+}
+.sv-said mark[data-stop][data-on] {
+  background: color-mix(in srgb, var(--sv-stop) 26%, transparent);
+}
+.sv-phrase-tag[data-stop] {
+  border-color: var(--sv-stop);
+}
+.sv-phrase-tag strong {
+  color: var(--sv-stop);
+}
+.sv-loop .sv-stage {
+  height: clamp(340px, 48vh, 500px);
+}
+.sv-hand-tag {
+  transform: translate(16px, -50%);
+}
+.sv-loop-videos {
+  margin-top: 0.9rem;
+}
+.sv-frame-tag .sv-dot {
+  margin-right: 0.4rem;
+}
+.sv-speed {
+  margin-top: 1.2rem;
+}
+.sv-stopband {
+  fill: color-mix(in srgb, var(--sv-stop) 22%, transparent);
+}
+.sv-covered {
+  fill: color-mix(in srgb, var(--fg-muted) 13%, transparent);
+}
+.sv-hline {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.sv-hmedian {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.sv-oline {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.sv-oline[data-expert] {
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+.sv-oval {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--k);
+}
+.sv-count {
+  min-width: 9.5rem;
+}
+.sv-table .sv-group {
+  padding-top: 1rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+@media (min-width: 768px) {
+  .sv-fpanels-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .sv-duo-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 2.4rem;
+  }
+}
+@media (max-width: 599px) {
+  .sv-speed .sv-tick {
+    font-size: 13px;
+  }
+  .sv-offset .sv-tick {
+    font-size: 14.5px;
+  }
+  .sv-offset .sv-oval {
+    font-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-said mark {
+    transition: none;
+  }
 }

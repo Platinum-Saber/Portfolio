@@ -9,6 +9,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  DoubleSide,
   Float32BufferAttribute,
   Points,
   ShaderMaterial,
@@ -20,7 +21,7 @@ import type { Line2 } from 'three-stdlib';
 import { safeCanvasEvents } from '@/lib/safeCanvasEvents';
 import { cropBox } from '@/lib/semantic/cropBox';
 import type { PointData } from '@/lib/semantic/points';
-import type { Course, Flights, PilotId, Vec3 } from '@/lib/svnet/types';
+import type { Course, Flights, Loop, PilotId, Vec3 } from '@/lib/svnet/types';
 
 /** The 3D views are dark in both themes (like every canvas on the site), so their colours are fixed. */
 export const PILOT_HEX: Record<PilotId, string> = {
@@ -29,8 +30,8 @@ export const PILOT_HEX: Record<PilotId, string> = {
   p4_wide: '#f2b54a',
   p4_beta_wide: '#3ddba0',
 };
-/** v3 and v4 continue the progression past v1's green: cyan, then blue. */
-export const STUDENT_HEX = { v3: '#38c6e8', v4: '#7d95ff' } as const;
+/** v3 and v4 continue the progression past v1's green: cyan, then blue. v3+ (v3 with its thrust measured in flight) is lime. */
+export const STUDENT_HEX = { v3: '#38c6e8', v4: '#7d95ff', v3p: '#b9e34d' } as const;
 
 /*
  * The flight's volume (the brief): x -1.7..1.9, y 0.7, z -7.3..0, the floor
@@ -74,7 +75,7 @@ const fragment = /* glsl */ `
 `;
 
 /** The backroom's points in their own colours, dimmed, cut at the ceiling. */
-function Room({ data }: { data: PointData }) {
+function Room({ data, pointSize = 0.028 }: { data: PointData; pointSize?: number }) {
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   const { geometry, material } = useMemo(() => {
@@ -87,11 +88,11 @@ function Room({ data }: { data: PointData }) {
     const m = new ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
-      uniforms: { uSize: { value: 0.028 }, uScale: { value: 400 }, uMin: { value: box.min }, uMax: { value: box.max } },
+      uniforms: { uSize: { value: pointSize }, uScale: { value: 400 }, uMin: { value: box.min }, uMax: { value: box.max } },
       toneMapped: false,
     });
     return { geometry: g, material: m };
-  }, [data]);
+  }, [data, pointSize]);
   // Size attenuation, as PointsMaterial does it, through the rendered object (R3F owns it).
   const pts = useRef<Points<BufferGeometry, ShaderMaterial>>(null);
   useEffect(() => {
@@ -109,14 +110,14 @@ function Room({ data }: { data: PointData }) {
 }
 
 /** Pulls the camera back on narrow (portrait) canvases so the whole circuit stays in frame. */
-type View = { target: Vec3; camera: Vec3 };
+type View = { target: Vec3; camera: Vec3; fit?: number };
 const ROOM_VIEW: View = { target: TARGET, camera: CAMERA };
 
 function Fit({ view }: { view: View }) {
   const camera = useThree((s) => s.camera);
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   useEffect(() => {
-    const k = aspect < 1.5 ? (1.5 / aspect) ** 0.85 : 1;
+    const k = aspect < 1.5 ? (1.5 / aspect) ** (view.fit ?? 0.85) : 1;
     camera.position.set(...view.target.map((t, a) => t + (view.camera[a] - t) * k) as Vec3);
     camera.lookAt(...view.target);
   }, [camera, aspect, view]);
@@ -355,8 +356,10 @@ export function ReplayCanvas({
 
 /** A view that frames the course's path and its object, from the same side as the circuit's. */
 function courseView(c: Course): View {
-  const pts: Vec3[] = [...c.desired_three];
-  if (c.object) pts.push(c.object.extent_three.lo, c.object.extent_three.hi, c.object.approach_three);
+  return viewOf([...c.desired_three, ...(c.object ? [c.object.extent_three.lo, c.object.extent_three.hi, c.object.approach_three] : [])]);
+}
+
+function viewOf(pts: Vec3[], pull = 0.75): View {
   const lo = [0, 1, 2].map((a) => Math.min(...pts.map((p) => p[a])));
   const hi = [0, 1, 2].map((a) => Math.max(...pts.map((p) => p[a])));
   const target = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2) as Vec3;
@@ -364,14 +367,12 @@ function courseView(c: Course): View {
   const span = Math.max(hi[0] - lo[0], hi[2] - lo[2], 2.5);
   const dir = [CAMERA[0] - TARGET[0], CAMERA[1] - TARGET[1], CAMERA[2] - TARGET[2]];
   const len = Math.hypot(...dir);
-  const dist = span * 0.75 + 2.6;
+  const dist = span * pull + 2.6;
   return { target, camera: target.map((t, a) => t + (dir[a] / len) * dist) as Vec3 };
 }
 
 /** The object the phrase resolved to: its extent as a translucent box (the bundle's lo/hi are per-axis corners, in any order), with the phrase. */
-function ObjectBox({ c }: { c: Course }) {
-  const o = c.object;
-  if (!o) return null;
+function ObjectBox({ o, phrase, stop }: { o: NonNullable<Course['object']>; phrase: string | null; stop?: boolean }) {
   const { lo, hi } = o.extent_three;
   const mid = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2) as Vec3;
   const size = [0, 1, 2].map((a) => Math.abs(hi[a] - lo[a])) as Vec3;
@@ -388,16 +389,27 @@ function ObjectBox({ c }: { c: Course }) {
       </lineSegments>
       <group position={top}>
         <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <span className="sv-phrase-tag">&ldquo;{c.query}&rdquo;</span>
+          <span className="sv-phrase-tag" data-stop={stop ? '' : undefined}>
+            {stop && <strong>stop </strong>}&ldquo;{phrase}&rdquo;
+          </span>
         </Html>
       </group>
       <mesh position={o.approach_three} renderOrder={6}>
         <torusGeometry args={[0.13, 0.018, 8, 32]} />
-        <meshBasicMaterial color="#e9eef3" toneMapped={false} depthTest={false} transparent />
+        <meshBasicMaterial color={stop ? STOP_HEX : '#e9eef3'} toneMapped={false} depthTest={false} transparent />
       </mesh>
+      {stop && (
+        <mesh position={o.approach_three} rotation={[-Math.PI / 2, 0, 0]} renderOrder={6}>
+          <circleGeometry args={[0.24, 40]} />
+          <meshBasicMaterial color={STOP_HEX} toneMapped={false} depthTest={false} transparent opacity={0.45} side={DoubleSide} />
+        </mesh>
+      )}
     </group>
   );
 }
+
+/** The marker of a planned stop (a disc under the ring), apart from the fly-pasts. */
+const STOP_HEX = '#ff9d5c';
 
 export function CoursesCanvas({
   data,
@@ -418,7 +430,7 @@ export function CoursesCanvas({
     <Shell active={active} view={view} label={`The ${course.query ? `“${course.query}”` : 'circuit'} course over the room's point cloud: the expert's path, the goal, and students v3 and v4 flying it`}>
       <Room data={data} />
       <Line points={course.desired_three} color={PILOT_HEX.expert} lineWidth={1.6} transparent opacity={0.8} />
-      <ObjectBox c={course} />
+      {course.object && <ObjectBox o={course.object} phrase={course.query} />}
       {!course.object && (
         <mesh position={goal} renderOrder={6}>
           <torusGeometry args={[0.13, 0.018, 8, 32]} />
@@ -431,3 +443,45 @@ export function CoursesCanvas({
     </Shell>
   );
 }
+
+/* -- the three-goal route ---------------------------------------------------- */
+
+/**
+ * One sentence, three goals: the planned path, the three objects with their
+ * phrases (the stop marked apart from the fly-pasts), and one student's
+ * flight; with `both`, the flight with a student per leg too, and where the
+ * first hands over to the second.
+ */
+export function LoopCanvas({ data, loop, clock, active, both }: { data: PointData; loop: Loop; clock: RefObject<number>; active: boolean; both: boolean }) {
+  const view = useMemo<View>(() => ({ ...viewOf([...loop.planned.three, ...loop.objects.flatMap((o) => [o.extent_three.lo, o.extent_three.hi])], 0.68), fit: 1.15 }), [loop]);
+  const { one_student: one, per_leg: legs } = loop.flights;
+  const dt = one.t[1] - one.t[0];
+  const handover = useMemo(() => at(legs.three, legs.handover_t[0], dt, [0, 0, 0]), [legs, dt]);
+  return (
+    <Shell active={active} view={view} label={`The three-goal route over the room's point cloud: the planned path, the three objects and ${both ? 'both flights' : 'the student’s flight'}`}>
+      <Room data={data} pointSize={0.05} />
+      <Line points={loop.planned.three} color={PILOT_HEX.expert} lineWidth={1.6} transparent opacity={0.8} />
+      {loop.objects.map((o) => (
+        <ObjectBox key={o.phrase} o={o} phrase={o.phrase} stop={o.stop} />
+      ))}
+      <Pilot three={one.three} err={NO_ERR} dt={dt} colour={STUDENT_HEX.v3} clock={clock} size={0.09} />
+      {both && (
+        <>
+          <Pilot three={legs.three} err={NO_ERR} dt={dt} colour={STUDENT_HEX.v3p} clock={clock} size={0.09} />
+          <group position={handover}>
+            <mesh renderOrder={7}>
+              <octahedronGeometry args={[0.07, 0]} />
+              <meshBasicMaterial color={STUDENT_HEX.v3p} toneMapped={false} depthTest={false} transparent />
+            </mesh>
+            <Html zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+              <span className="sv-off-tag sv-hand-tag" style={{ ['--k' as string]: STUDENT_HEX.v3p }}>
+                handover, {legs.handover_t[0]} s
+              </span>
+            </Html>
+          </group>
+        </>
+      )}
+    </Shell>
+  );
+}
+const NO_ERR: number[] = [];

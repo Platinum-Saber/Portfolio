@@ -3,11 +3,12 @@ import { chartKey, content, imgSize, imgUrl, paperById } from '@/lib/semantic/da
 import { renderTex } from '@/lib/semantic/katex';
 import { isSplatStep } from '@/lib/semantic/beats';
 import { ChartFor } from './charts';
+import { JudgeExchange } from './Judge';
 
 /** Short headings for the charts (the bundle's `kind` describes them for the builder). */
 const CHART_HEADING: Record<string, string> = {
-  'charts#acceptance_curve': 'Correct goals against absents accepted, as the threshold falls',
-  'charts#scores': 'Every query’s acceptance score',
+  'charts#acceptance_curve': 'Before the judge: correct goals against absents accepted, as the threshold falls',
+  'charts#scores': 'Before the judge: every query’s acceptance score',
   'charts#contrast_strip': 'Contrast across all 89 scored queries',
   'examples#contrast': 'The phrase against the vocabulary, on the same box',
   'examples#rerank_hosereel': '“hose reel”: four candidates',
@@ -16,7 +17,8 @@ const CHART_HEADING: Record<string, string> = {
   'charts#progress': 'From October to now',
   'charts#heldout': 'Where each phrase ends, per set',
   'charts#absent_rates': 'Absent objects accepted by mistake',
-  'charts#studies': 'Studies, 9 to 11 Dec',
+  'charts#studies': 'Sixteen things tried, 9 to 24 Dec',
+  'judge#points': 'The held-out phrases, without and with the judge',
 };
 
 export function ChartBlock({ chart }: { chart: ChartRef }) {
@@ -106,7 +108,9 @@ export function BlockArticle({ block: b, index, total }: { block: Block; index: 
 
         {b.equations && b.equations.length > 0 && <Equations eqs={b.equations} />}
 
-        {b.images?.map((im) => {
+        {/* The judge's crops are shown with the question they were asked. */}
+        {b.id === 'judge' && <JudgeExchange />}
+        {b.id !== 'judge' && b.images?.map((im) => {
           const [w, h] = imgSize(im.src);
           return (
             <figure key={im.src} className="ova-figure">

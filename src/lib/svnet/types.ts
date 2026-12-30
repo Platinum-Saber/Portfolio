@@ -209,3 +209,45 @@ export type Course = {
   videos: Record<'expert' | 'Maverick_cn' | 'Maverick_cnd', string>;
 };
 export type Courses = { frames: Record<string, string>; dt_s: number; courses: Course[] };
+
+/* -- the 30 Dec update (update_30dec.json, loop.json, gain.json, hover.json, offset.json) -- */
+
+export type NewChapter = Omit<UpdateChapter, 'steps'> & { steps?: { title: string; text: string }[]; table_caption?: string };
+
+export type Update30 = {
+  date: string;
+  intro: Update['intro'];
+  chapters: NewChapter[];
+  replace: {
+    honesty_bullets: string[];
+    limits: string[];
+    courses_chapter: { last_detail_append: string; replace_detail: { starts_with: string; with: string } };
+    dagger_chapter: { last_detail_append: string };
+    cost: { rows: { course: string; rollouts_kept: number; wall_clock: string }[]; note: string };
+    provenance: string;
+  };
+};
+
+export type LoopObject = { phrase: string; stop: boolean; three: Vec3; extent_three: { lo: Vec3; hi: Vec3 }; approach_three: Vec3 };
+export type LoopTrack = { t: number[]; three: Vec3[]; speed_mps: number[]; dist_to_stop_m: number[] };
+export type LoopFlight = LoopTrack & { video: string; handover_t: number[] };
+export type LoopEval = { ok: number; n: number; flights: { method: string; seed: number; ok: boolean; end_m: number }[] };
+/** The three-goal route: both flights of it, the plan, and every test flight. Same frame as courses.json. */
+export type Loop = {
+  instruction: string;
+  waypoints: { id: string; t: number; three: Vec3 }[];
+  objects: LoopObject[];
+  flights: { one_student: LoopFlight; per_leg: LoopFlight };
+  planned: LoopTrack;
+  evals: Record<'one_student' | 'per_leg' | 'per_leg_histnet_gain', LoopEval>;
+};
+
+export type Gain = {
+  students: { course: string; n: number; ok_histnet: number; ok_measured: number; end_median_histnet_m: number; end_median_measured_m: number }[];
+  total: { n: number; ok_histnet: number; ok_measured: number; gained: number; lost: number };
+};
+
+export type HoverRun = { course_s: number; v_max_mps: number; t_after_end_s: number[]; dist_to_goal_m: number[][]; median_m: number[]; video: string };
+export type Hover = { old: HoverRun; new: HoverRun };
+
+export type Offset = { rows: { start_offset_m: number | string; student: number; expert: number; n: number; by_course: Record<string, number> }[] };

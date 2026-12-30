@@ -40,9 +40,26 @@ export function HeroVideo({ clip }: { clip: Clip }) {
 /**
  * Two videos on one clock (the expert's camera and its depth): the first
  * drives, the second follows it frame by frame and is corrected when it
- * drifts. One control for both.
+ * drifts. One control for both. With `offset` the second runs that much later
+ * in its own time.
  */
-export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?: string; gone?: React.ReactNode }) {
+export function SyncedPair({
+  a,
+  b,
+  caption,
+  gone,
+  offset = 0,
+  zero,
+}: {
+  a: Clip;
+  b: Clip;
+  caption?: string;
+  gone?: React.ReactNode;
+  /** How much later in its own time the second clip runs (to line the two up at an event). */
+  offset?: number;
+  /** The event's time in the first clip; shows a counter from it. */
+  zero?: number;
+}) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const va = useRef<HTMLVideoElement>(null);
@@ -60,10 +77,10 @@ export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?
   );
   const play = useCallback(() => {
     claim(player);
-    if (vb.current && va.current) vb.current.currentTime = va.current.currentTime;
+    if (vb.current && va.current) vb.current.currentTime = va.current.currentTime + offset;
     playQuietly(va.current);
     playQuietly(vb.current);
-  }, [player]);
+  }, [player, offset]);
   const enter = useCallback(() => {
     if (!reduced) play();
   }, [reduced, play]);
@@ -77,10 +94,18 @@ export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?
   const note = useRef<HTMLParagraphElement>(null);
   const probe = useRef<CanvasRenderingContext2D | null>(null);
   const out = useRef(false); // latched: once it has left it stays out (passing fragments of the splat don't clear it) until the loop restarts
+  const count = useRef<HTMLSpanElement>(null);
   const follow = useCallback(
     (t: number) => {
       const f = vb.current;
-      if (f && Math.abs(f.currentTime - t) > 0.08) f.currentTime = t;
+      if (f && Math.abs(f.currentTime - t - offset) > 0.08) {
+        f.currentTime = t + offset;
+        if (f.paused && va.current && !va.current.paused) playQuietly(f);
+      }
+      if (count.current && zero !== undefined) {
+        const d = t - zero;
+        count.current.textContent = `${Math.abs(d).toFixed(1)} s ${d < 0 ? 'before' : 'after'} the end`;
+      }
       const v = va.current;
       const el = note.current;
       if (!gone || !v || !el || v.readyState < 2) return;
@@ -108,7 +133,7 @@ export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?
       else if (sd < 6 && mean < 80) out.current = true; // the splat's empty grey
       el.toggleAttribute('data-on', out.current);
     },
-    [gone],
+    [gone, offset, zero],
   );
   useFrameClock(va, follow, near && a.src);
 
@@ -128,6 +153,7 @@ export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?
               aria-label={c.alt}
               onPlay={i === 0 ? () => setPlaying(true) : undefined}
               onPause={i === 0 ? () => setPlaying(false) : undefined}
+              onLoadedMetadata={i === 1 && offset ? (e) => (e.currentTarget.currentTime = (va.current?.currentTime ?? 0) + offset) : undefined}
             />
             <span className="sv-frame-tag">{c.label}</span>
             {i === 0 && gone && (
@@ -142,6 +168,11 @@ export function SyncedPair({ a, b, caption, gone }: { a: Clip; b: Clip; caption?
         <button type="button" className="sv-chip" onClick={() => (playing ? leave() : play())} aria-pressed={playing}>
           {playing ? 'Pause both' : 'Play both'}
         </button>
+        {zero !== undefined && (
+          <span ref={count} className="sv-clock-t sv-count">
+            {zero.toFixed(1)} s before the end
+          </span>
+        )}
         <span>{caption ?? `${a.alt} Left: what its camera sees; right: the same frames as depth. Played on one clock.`}</span>
       </figcaption>
     </figure>

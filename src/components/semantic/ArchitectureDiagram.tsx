@@ -54,7 +54,7 @@ type Props = {
 };
 
 /**
- * The 13 blocks in two lanes. Blocks are real buttons (keyboard, screen
+ * The 14 blocks in two lanes. Blocks are real buttons (keyboard, screen
  * readers, Ctrl-F); edges are one SVG under them. The current block and its
  * incoming edges light up, the blocks feeding it stay readable, and the rest
  * dim.

@@ -119,7 +119,7 @@ export type Charts = {
   studies_note: string;
 };
 
-/** A phrase set scored once with the 7 Dec default: right / wrong / not found. */
+/** A phrase set scored once: right / wrong / not found. */
 export type HeldoutRow = {
   set: string;
   split: string;
@@ -133,6 +133,40 @@ export type HeldoutRow = {
 export type AbsentRateRow = { set: string; split: string; n: number; accepted: number; examples: string[]; source: string };
 export type TradeoffRow = { threshold: number; dev_right: number; dev_absents: number; note: string };
 export type StudyRow = { date: string; idea: string; result: string; adopted: boolean; source: string };
+
+/** One pool4 phrase, scored with and without the judge; `accept_score` is null where the search found no candidate. */
+export type JudgePoint = {
+  text: string;
+  scene: string;
+  tier: string;
+  kind: 'right' | 'wrong' | 'absent';
+  accept_score: number | null;
+  p_yes: number | null;
+  asked: boolean;
+  accepted_before: boolean;
+  accepted: boolean;
+};
+export type JudgeExample = {
+  phrase: string;
+  scene: string;
+  img: string;
+  box_shows: string;
+  role: 'caught' | 'recovered' | 'fooled';
+  p_yes: number;
+  accepted_before: boolean;
+  accepted: boolean;
+  in_room: boolean;
+};
+type JudgeCounts = { right: number; wrong: number; absent: number };
+export type Judge = {
+  present: number;
+  absent: number;
+  n: number;
+  thresholds: { without_judge: number; with_judge: number };
+  counts: { accepted_before: JudgeCounts; accepted: JudgeCounts };
+  points: JudgePoint[];
+  examples: JudgeExample[];
+};
 
 export type VocabLogit = { label: string; logit: number; synonym_ignored: boolean };
 export type ContrastExample = {

@@ -32,15 +32,15 @@ export function Overview() {
   return (
     <div className="ova-overview glass">
       <p className="ova-eyebrow">The architecture</p>
-      <h2 className="ova-h2">Thirteen blocks in two lanes</h2>
+      <h2 className="ova-h2">Fourteen blocks in two lanes</h2>
       <p>
         <span className="ova-lane-dot" data-lane="offline" aria-hidden /> <strong>{lanes.offline}</strong>: a room is captured, turned
         into a Gaussian splat, and every Gaussian gets language features from 2D teachers. This runs once.
       </p>
       <p>
         <span className="ova-lane-dot" data-lane="query" aria-hidden /> <strong>{lanes.query}</strong>: a phrase is scored against
-        that table, clustered into candidates, checked in the real photos, and either accepted as a goal the drone can fly to or turned
-        down.
+        that table, clustered into candidates, checked in the real photos, put to a second model as a yes/no question, and either accepted as a goal the drone can fly to or
+        turned down.
       </p>
       <p className="ova-muted ova-small">
         Scroll to step through each block, or press <kbd>j</kbd> / <kbd>k</kbd>. Each block has its own link.
@@ -63,11 +63,22 @@ export function Testing() {
         <ul>
           <li>The 98 queries are in-sample for this round: the held-out test split was folded into development.</li>
           <li>Leave-one-scene-out was the transfer estimate until the held-out tests.</li>
-          <li>Held-out phrases reach about 80 % right goals against 90 % in-sample: that is the gap to report.</li>
-          <li>Only 10 held-out phrases name objects never used in development.</li>
+          <li>
+            Held-out phrases do worse than in-sample ones. Before the judge, 86 of 107 (pool2 and pool3) and 69 of 92 (pool4) reached the
+            right object, against 60 of 67 on development: that is the gap to report.
+          </li>
+          <li>41 held-out phrases name objects never used in development: 10 in pool2 and 31 in pool4.</li>
+          <li>
+            Absent objects accepted by mistake, set by set: 3 of 139 (development), 2 of 20 (pool2), 4 of 168 (pool3), and on pool4 16 of 164
+            without the judge, 7 of 164 with it. These sets differ in difficulty, so there is no single rate.
+          </li>
+          <li>
+            pool4 is the only test of the judge on unseen phrases. On the older sets it changes little: right goals go from 60 to 62 of 67 on
+            development and from 86 to 88 of 107 on pool2 and pool3.
+          </li>
           <li>One wrong goal is accepted on development (the flightroom “drone gate”).</li>
           <li>The trajectory chart mixes query sets.</li>
-          <li>pool2 and pool3 have now been seen, so any later tuning needs a new held-out set.</li>
+          <li>pool2, pool3 and pool4 have now been seen, so any later tuning needs a new held-out set.</li>
         </ul>
       </aside>
 

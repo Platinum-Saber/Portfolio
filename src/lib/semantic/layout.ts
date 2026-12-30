@@ -12,7 +12,7 @@ export const BH = 74;
 export const PAD = 28;
 export const ROW_Y = [74, 284] as const; // block tops for rows 0 and 1
 export const LANE_LABEL_Y = [38, 248] as const;
-export const WORLD_W = PAD * 2 + COL * 7 + BW;
+export const WORLD_W = PAD * 2 + COL * 8 + BW;
 export const WORLD_H = ROW_Y[1] + BH + 56;
 
 export const blockBox = (b: Pick<DiagramBlock, 'x' | 'y'>) => ({

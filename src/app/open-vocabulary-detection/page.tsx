@@ -5,7 +5,7 @@ import { BlockArticle } from '@/components/semantic/BlockArticle';
 import { SemanticStory } from '@/components/semantic/SemanticStory';
 import { Hero, Overview, Papers, Provenance, Testing } from '@/components/semantic/Sections';
 import { PageCard } from '@/components/story/PageCard';
-import { update as svnet } from '@/lib/svnet/data';
+import { update30 as svnet } from '@/lib/svnet/data';
 
 /**
  * /open-vocabulary-detection: the architecture of the FYP's semantic query

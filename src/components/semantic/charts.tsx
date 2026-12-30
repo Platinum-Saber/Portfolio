@@ -18,6 +18,7 @@ import type {
   StudyRow,
 } from '@/lib/semantic/types';
 import { charts, chartKey, examples } from '@/lib/semantic/data';
+import { JudgeChart } from './Judge';
 
 const W = 440;
 
@@ -100,11 +101,11 @@ export function AcceptanceCurve({ data }: { data: Charts['acceptance_curve'] }) 
     <Frame
       h={h}
       title="Correct goals accepted against absent objects accepted"
-      desc={`As the acceptance threshold falls, the 1 Dec rule keeps ${old0} of ${nPos} correct goals with no absent object accepted; the proposed rule keeps ${new0}.`}
+      desc={`As the acceptance threshold falls, the 1 Dec rule keeps ${old0} of ${nPos} correct goals with no absent object accepted; the 7 Dec gate keeps ${new0}.`}
       legend={
         <>
           <Key tone="old" label="1 Dec rule" dash />
-          <Key tone="new" label="Proposed: re-rank + contrast" />
+          <Key tone="new" label="7 Dec gate: re-rank + contrast" />
         </>
       }
     >
@@ -159,7 +160,7 @@ export function ScoreStrip({ data }: { data: Charts['scores'] }) {
     m.l + ((Math.log10(v) - Math.log10(LOG_MIN)) / (Math.log10(LOG_MAX) - Math.log10(LOG_MIN))) * (W - m.l - m.r);
   const rows: { key: 'old_1dec' | 'proposed'; label: string; t: number }[] = [
     { key: 'old_1dec', label: '1 Dec rule', t: 0.159 },
-    { key: 'proposed', label: 'Proposed', t: 0.072 },
+    { key: 'proposed', label: '7 Dec gate', t: 0.072 },
   ];
   const band = (h - m.t - m.b) / rows.length;
   const tone = (s: Score) => (s.absent ? 'absent' : s.hit ? 'hit' : 'wrong');
@@ -168,7 +169,7 @@ export function ScoreStrip({ data }: { data: Charts['scores'] }) {
     <Frame
       h={h}
       title="Acceptance score per query, log axis"
-      desc="One dot per query for each rule, coloured correct goal, wrong goal or absent object, with each rule's threshold: 0.159 for the 1 Dec rule and 0.072 for the proposed rule."
+      desc="One dot per query for each rule, coloured correct goal, wrong goal or absent object, with each rule's threshold: 0.159 for the 1 Dec rule and 0.072 for the 7 Dec gate, both before the judge."
       legend={
         <>
           <Key tone="hit" label="correct goal" dot />
@@ -547,6 +548,9 @@ export function MethodsTable({ data }: { data: MethodRow[] }) {
 
 const pctOf = (k: number, n: number) => `${Math.round((k / n) * 100)} %`;
 
+/** pool4 was scored twice, without and with the judge: its two rows are drawn as a pair. */
+const pairOf = (set: string) => (/, without the judge/.test(set) ? 'a' : /, with the judge/.test(set) ? 'b' : undefined);
+
 export function HeldoutBars({ data }: { data: Charts['heldout'] }) {
   return (
     <figure className="ova-chart">
@@ -559,7 +563,7 @@ export function HeldoutBars({ data }: { data: Charts['heldout'] }) {
             { k: 'none', v: r.not_found, label: 'not found' },
           ];
           return (
-            <li key={r.set} data-tuned={tuned ? '' : undefined}>
+            <li key={r.set} data-tuned={tuned ? '' : undefined} data-pair={pairOf(r.set)}>
               <p className="ova-stack-head">
                 <span>
                   {r.set}
@@ -609,7 +613,7 @@ export function AbsentRates({ data }: { data: Charts['absent_rates'] }) {
     <figure className="ova-chart">
       <ul className="ova-hbars" aria-label="Absent phrases accepted by mistake, per set">
         {data.rows.map((r) => (
-          <li key={r.set}>
+          <li key={r.set} data-pair={pairOf(r.set)}>
             <p className="ova-stack-head">
               <span>
                 {r.set}
@@ -635,7 +639,7 @@ export function AbsentRates({ data }: { data: Charts['absent_rates'] }) {
       <p className="ova-chart-note">{data.note}</p>
       <div className="ova-table-scroll thin-scrollbar">
         <table className="ova-table ova-table-foot">
-          <caption>The threshold trade-off on development (67 present, 139 absent)</caption>
+          <caption>The threshold trade-off on development, before the judge (67 present, 139 absent)</caption>
           <thead>
             <tr>
               <th scope="col">threshold</th>
@@ -645,8 +649,8 @@ export function AbsentRates({ data }: { data: Charts['absent_rates'] }) {
             </tr>
           </thead>
           <tbody>
-            {data.threshold_tradeoff.map((t, i) => (
-              <tr key={t.threshold} data-on={i === 0 ? '' : undefined}>
+            {data.threshold_tradeoff.map((t) => (
+              <tr key={t.threshold}>
                 <th scope="row" className="ova-num">
                   {t.threshold}
                 </th>
@@ -672,7 +676,7 @@ export function StudiesLog({ data, note }: { data: StudyRow[]; note: string }) {
     <figure className="ova-chart">
       <ol className="ova-studies">
         {data.map((s) => (
-          <li key={s.date + s.idea}>
+          <li key={s.date + s.idea} data-adopted={s.adopted ? '' : undefined}>
             <time dateTime={s.date} className="ova-num">
               {shortDate(s.date)}
             </time>
@@ -810,6 +814,8 @@ export function ChartFor({ refPath }: { refPath: string }) {
       return <AbsentRates data={charts.absent_rates} />;
     case 'charts#studies':
       return <StudiesLog data={charts.studies} note={charts.studies_note} />;
+    case 'judge#points':
+      return <JudgeChart />;
     case 'examples#contrast':
       return <ContrastBars data={examples.contrast} />;
     case 'examples#rerank_hosereel':

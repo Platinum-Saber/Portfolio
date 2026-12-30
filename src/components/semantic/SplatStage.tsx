@@ -231,6 +231,7 @@ export function SplatStage({ visible, beat, onBeat, reduced, tapToLoad, noGl }: 
           <span className="ova-box-key" data-kind="reject" aria-hidden /> <span>rejected</span>
           <span className="ova-box-key" data-kind="approach" aria-hidden /> <span>approach point</span>
         </div>
+        <p className="ova-splat-dated">Recorded before the judge was added.</p>
         {data && (
           <p className="ova-faint ova-splat-src">
             {mode === 'splat' && splatReady

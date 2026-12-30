@@ -563,7 +563,7 @@ const VMAX = 2;
 
 /**
  * "Past the helicopter, stop at the cart, on to the tool chest": the route
- * over the room, the spoken sentence (each goal lights as the drone comes
+ * over the room, the written sentence (each goal lights as the drone comes
  * within 0.5 m of it) and the speed under it, all on one clock. In `legs` mode
  * both flights replay together with their two onboard videos. The videos, the
  * speed chart and the clock work without the 3D view.

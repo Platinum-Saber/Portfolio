@@ -33,17 +33,18 @@ function Exchange({ ex, lead }: { ex: JudgeExample; lead?: boolean }) {
   );
 }
 
-/** The judge's own question on real crops: one caught in full, then two it recovers, another it catches and one that fools it. */
-export function JudgeExchange() {
-  const lead = judge.examples.find((e) => e.phrase === 'tricycle') ?? judge.examples[0];
-  const order: JudgeExample['role'][] = ['recovered', 'fooled', 'caught'];
-  const rest = judge.examples.filter((e) => e !== lead).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+/** The judge's own question on the block's photos, the tricycle from the text above first and large, then the bundle's order. */
+export function JudgeExchange({ images }: { images: { src: string }[] }) {
+  const file = (src: string) => src.split('/').pop();
+  const listed = images.flatMap((im) => judge.examples.filter((e) => file(e.img) === file(im.src)));
+  const lead = listed.filter((e) => e.phrase === 'tricycle');
+  const shown = [...lead, ...listed.filter((e) => !lead.includes(e))];
   return (
     <section className="ova-chart-block" aria-label="What the judge is asked">
       <p className="ova-sub">What the judge is asked</p>
       <ul className="ova-asks">
-        {[lead, ...rest].map((ex) => (
-          <Exchange key={ex.phrase} ex={ex} lead={ex === lead} />
+        {shown.map((ex, i) => (
+          <Exchange key={ex.phrase} ex={ex} lead={i === 0} />
         ))}
       </ul>
     </section>

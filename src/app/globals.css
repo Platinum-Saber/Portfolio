@@ -5635,10 +5635,6 @@ html[data-ova-ready] .ova-step[data-active] .ova-panel {
   stroke-width: 2.4;
   stroke-linejoin: round;
 }
-.sv-oline[data-expert] {
-  stroke-width: 1.4;
-  stroke-dasharray: 5 4;
-}
 .sv-oval {
   font-family: var(--font-mono);
   font-size: 13px;

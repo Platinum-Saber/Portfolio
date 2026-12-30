@@ -109,7 +109,7 @@ export function BlockArticle({ block: b, index, total }: { block: Block; index: 
         {b.equations && b.equations.length > 0 && <Equations eqs={b.equations} />}
 
         {/* The judge's crops are shown with the question they were asked. */}
-        {b.id === 'judge' && <JudgeExchange />}
+        {b.id === 'judge' && <JudgeExchange images={b.images ?? []} />}
         {b.id !== 'judge' && b.images?.map((im) => {
           const [w, h] = imgSize(im.src);
           return (

@@ -1184,7 +1184,7 @@ function CourseCostTable() {
         <tbody>
           <tr>
             <th scope="rowgroup" colSpan={4} className="sv-group">
-              Since then: one student and 43 evaluation flights each
+              Since then
             </th>
           </tr>
           {update30.replace.cost.rows.map((r) => (
@@ -1199,6 +1199,7 @@ function CourseCostTable() {
         </tbody>
       </table>
       <p className="ova-chart-note">The first three rows: {note}</p>
+      <p className="ova-chart-note">{update30.replace.cost.note}</p>
     </div>
   );
 }
@@ -1210,7 +1211,7 @@ const V3P = 'var(--sv-v3p)';
 
 const near = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= 0.5;
 
-/** When a flight first comes within 0.5 m of each goal, taken in the order they were spoken. */
+/** When a flight first comes within 0.5 m of each goal, taken in the order they were written. */
 function reachedAt(track: LoopTrack): number[] {
   return loop.objects.reduce<number[]>((acc, o) => {
     const from = acc[acc.length - 1] ?? 0;
@@ -1245,7 +1246,7 @@ export function Sentence() {
       <LoopStage
         mode="one"
         duration={one.t[one.t.length - 1]}
-        instruction={loop.instruction.charAt(0).toUpperCase() + loop.instruction.slice(1)}
+        instruction={loop.instruction}
         goals={loop.objects.map((o, i) => ({ phrase: o.phrase, stop: o.stop, at: reachedAt(one)[i] }))}
         speeds={[
           { label: 'the plan', tone: 'var(--sv-expert)', t: loop.planned.t, v: loop.planned.speed_mps, dash: true },
@@ -1471,13 +1472,13 @@ function OffsetChart({ caption }: { caption?: string }) {
         <text x={(P.l + W - P.r) / 2} y={H - 6} className="sv-tick" textAnchor="middle">
           distance from the trained start
         </text>
-        <path d={line('expert')} className="sv-oline" data-expert style={{ ['--k' as string]: 'var(--sv-expert)' }} />
+        <path d={line('expert')} className="sv-oline" style={{ ['--k' as string]: 'var(--sv-expert)' }} />
         <path d={line('student')} className="sv-oline" style={{ ['--k' as string]: 'var(--sv-v3)' }} />
         {pts.map((p) => {
           const up = p.student >= p.expert;
           return (
             <g key={p.d}>
-              <circle cx={x(p.d)} cy={y(p.expert)} r={3.2} style={{ fill: 'var(--sv-expert)' }} />
+              <circle cx={x(p.d)} cy={y(p.expert)} r={4.5} style={{ fill: 'var(--sv-expert)' }} />
               <circle cx={x(p.d)} cy={y(p.student)} r={4.5} style={{ fill: 'var(--sv-v3)' }} />
               <text x={x(p.d)} y={y(p.student) + (up && p.d > COVERED ? -10 : 19)} className="sv-oval" textAnchor="middle" style={{ ['--k' as string]: 'var(--sv-v3)' }}>
                 {p.student}
@@ -1494,7 +1495,7 @@ function OffsetChart({ caption }: { caption?: string }) {
           <span className="ova-key-line" aria-hidden /> student
         </li>
         <li className="ova-key" style={{ ['--k' as string]: 'var(--sv-expert)' }}>
-          <span className="ova-key-line" data-dash aria-hidden /> expert
+          <span className="ova-key-line" aria-hidden /> expert, not an upper bound: its misses are lateness
         </li>
       </ul>
       <figcaption className="ova-chart-note">{caption}</figcaption>

@@ -63,9 +63,9 @@ export const LABS: {
     scene: 'raphael',
     href: '/lab/raphael',
     title: 'Raphael',
-    tag: '2D + 3D',
+    tag: 'AI companion',
     caption:
-      'A desktop companion that talks back in her own voice, remembers what matters, understands hand gestures and runs entirely at home, no cloud AI. Meet her in 2D and in 3D, then walk through how she works.',
+      'A desktop companion that talks back in her own voice, remembers what matters, understands hand gestures and runs entirely at home, no cloud AI. Meet her, then walk through how she works.',
     still: '/images/raphael/base.webp',
     labOnly: true,
   },

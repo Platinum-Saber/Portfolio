@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { DeepDive } from '@/components/chibi/DeepDive';
 import { RaphaelExplorer } from '@/components/chibi/RaphaelExplorer';
-import { TwoLooks } from '@/components/chibi/TwoLooks';
+import { HerLook } from '@/components/chibi/HerLook';
 
 /**
  * /lab/raphael: Raphael, the Chibi-Agent desktop companion.
  *
  * Laid out like every Lab page (keeper, sobel): a "Lab" eyebrow, the title, a
- * plain intro, the hands-on part (her 2D drawing and 3D model), then short
+ * plain intro, the hands-on part (her drawing), then short
  * prose, the architecture explorer, and the full detail in a <details>.
  *
  * Was the unlisted /chibi-agent until 2026-12-15, when it moved into The Lab
@@ -18,7 +18,7 @@ import { TwoLooks } from '@/components/chibi/TwoLooks';
 export const metadata: Metadata = {
   title: 'Lab - Raphael, a Desktop AI Companion',
   description:
-    'Raphael is an AI companion who lives on my Windows desktop: she talks back in her own voice, remembers what matters and helps around the PC, and every part of her runs at home. Meet her in 2D and 3D, then click through how she works.',
+    'Raphael is an AI companion who lives on my Windows desktop: she talks back in her own voice, remembers what matters and helps around the PC, and every part of her runs at home. Meet her, then click through how she works.',
 };
 
 const P = ({ children }: { children: React.ReactNode }) => (
@@ -58,7 +58,7 @@ export default function RaphaelLabPage() {
       </p>
 
       <div className="mt-9">
-        <TwoLooks />
+        <HerLook />
       </div>
 
       <section className="max-w-2xl">
